@@ -1,0 +1,2721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旅行足迹 · Travel Footprint</title>
+
+<!-- ==================== CSS ==================== -->
+<style>
+/* ---------- Reset & Base ---------- */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;font-size:16px}
+body{
+  font-family:'Inter','Roboto',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  line-height:1.6;color:var(--text);background:var(--bg);
+  transition:background .3s,color .3s;overflow-x:hidden
+}
+
+/* ---------- CSS Custom Properties ---------- */
+:root{
+  --primary:#165DFF;--primary-light:#3c7bff;--primary-dark:#0e42cc;
+  --accent:#36CFC9;--accent-light:#5ddbd6;--accent-dark:#28a8a3;
+  --bg:#FFFFFF;--bg-secondary:#F5F7FA;--bg-tertiary:#E8ECF1;
+  --text:#1D2129;--text-secondary:#4E5969;--text-tertiary:#86909C;
+  --border:#E5E6EB;--shadow:0 2px 12px rgba(0,0,0,.08);
+  --shadow-lg:0 8px 40px rgba(0,0,0,.12);
+  --radius:12px;--radius-sm:8px;--radius-lg:20px;
+  --nav-height:64px;--max-width:1200px;
+}
+[data-theme="dark"]{
+  --bg:#1a1d2e;--bg-secondary:#222640;--bg-tertiary:#2a2f4a;
+  --text:#E8E8ED;--text-secondary:#B0B5C6;--text-tertiary:#7C829A;
+  --border:#353A55;--shadow:0 2px 12px rgba(0,0,0,.3);
+  --shadow-lg:0 8px 40px rgba(0,0,0,.5);
+}
+
+/* ---------- Typography ---------- */
+h1{font-size:2.5rem;font-weight:700;letter-spacing:-.02em}
+h2{font-size:2rem;font-weight:700;letter-spacing:-.01em}
+h3{font-size:1.5rem;font-weight:600}
+h4{font-size:1.15rem;font-weight:600}
+.section-title{text-align:center;margin-bottom:.5rem}
+.section-subtitle{text-align:center;color:var(--text-secondary);margin-bottom:3rem;font-size:.95rem}
+
+/* ---------- Navigation ---------- */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  height:var(--nav-height);background:var(--bg);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 2rem;transition:background .3s,box-shadow .3s
+}
+.nav.scrolled{box-shadow:var(--shadow)}
+.nav-logo{font-size:1.25rem;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:.5rem}
+.nav-logo span{font-size:1.5rem}
+.nav-links{display:flex;gap:1.5rem;list-style:none;align-items:center}
+.nav-links a{
+  text-decoration:none;color:var(--text-secondary);font-size:.9rem;
+  font-weight:500;transition:color .2s;cursor:pointer
+}
+.nav-links a:hover,.nav-links a.active{color:var(--primary)}
+.theme-toggle{
+  width:44px;height:44px;border-radius:50%;border:1px solid var(--border);
+  background:var(--bg-secondary);cursor:pointer;display:flex;
+  align-items:center;justify-content:center;font-size:1.2rem;
+  transition:all .2s
+}
+.theme-toggle:hover{background:var(--bg-tertiary);transform:rotate(15deg)}
+.mobile-menu-btn{display:none;background:none;border:none;font-size:1.5rem;cursor:pointer;color:var(--text);padding:.5rem}
+
+/* ---------- Section Common ---------- */
+.section{padding:5rem 2rem}
+.section-inner{max-width:var(--max-width);margin:0 auto}
+
+/* ---------- Globe Section ---------- */
+.globe-section{
+  height:100vh;min-height:700px;position:relative;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;padding-top:var(--nav-height);
+  background:radial-gradient(ellipse at center,#0d1b3e 0%,#060a18 100%)
+}
+/* Vignette overlay to create globe-in-space effect */
+.globe-section::after{
+  content:'';position:absolute;inset:0;z-index:5;pointer-events:none;
+  background:radial-gradient(ellipse 65% 60% at 50% 45%,transparent 55%,rgba(6,10,24,.55) 78%,rgba(6,10,24,.88) 100%);
+  transition:opacity .5s
+}
+/* Atmosphere glow ring around the globe */
+.globe-section::before{
+  content:'';position:absolute;top:8%;left:10%;right:10%;bottom:8%;z-index:4;pointer-events:none;
+  border-radius:50%;
+  box-shadow:inset 0 0 80px 30px rgba(54,207,201,.07),0 0 60px 20px rgba(22,93,255,.06);
+  transition:opacity .5s
+}
+#globe-container{width:100%;height:100%;position:absolute;top:0;left:0;z-index:1}
+/* Hide AMap logo/branding for cleaner globe look when zoomed out */
+#globe-container .amap-logo,
+#globe-container .amap-copyright{opacity:.4;transition:opacity .3s}
+#globe-container .amap-logo:hover,
+#globe-container .amap-copyright:hover{opacity:.9}
+/* Star particles (subtle dots in background) */
+.globe-starfield{
+  position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden
+}
+.globe-star{position:absolute;width:1.5px;height:1.5px;background:#fff;border-radius:50%;animation:twinkle 3s ease-in-out infinite alternate}
+.globe-star:nth-child(odd){animation-delay:1.5s}
+@keyframes twinkle{0%{opacity:.2}100%{opacity:.7}}
+
+/* AMap marker styles */
+.amap-marker-content{
+  width:18px;height:18px;border-radius:50%;background:var(--primary);
+  border:3px solid #fff;box-shadow:0 0 0 5px rgba(22,93,255,.35);
+  cursor:pointer;transition:transform .2s,box-shadow .2s
+}
+.amap-marker-content:hover{transform:scale(1.4);box-shadow:0 0 0 8px rgba(22,93,255,.2)}
+.amap-marker-content.trajectory-selected{background:#ff9800!important;box-shadow:0 0 0 6px rgba(255,152,0,.5)!important}
+
+/* AMap info-window custom */
+.amap-info-content{
+  padding:1.15rem;max-width:320px;font-family:inherit;
+  background:var(--bg);color:var(--text);border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-lg);border:1px solid var(--border);line-height:1.5
+}
+.amap-info-content h4{margin:0 0 .2rem;font-size:1.05rem}
+.amap-info-content .loc{font-size:.8rem;color:var(--text-secondary);margin-bottom:.3rem}
+.amap-info-content .date{font-size:.78rem;color:var(--accent);font-weight:500;margin-bottom:.4rem}
+.amap-info-content .mood-tag{
+  display:inline-block;padding:.12rem .55rem;border-radius:10px;
+  background:var(--bg-tertiary);font-size:.75rem;margin:.15rem .2rem 0 0
+}
+.amap-info-content .iw-btns{margin-top:.5rem;display:flex;gap:.35rem;flex-wrap:wrap}
+.amap-info-content .iw-btns button{
+  font-size:.75rem;padding:.3rem .7rem;border-radius:6px;border:none;
+  cursor:pointer;font-weight:500;font-family:inherit;transition:all .15s
+}
+.iw-btn-fly{background:var(--accent);color:#fff}
+.iw-btn-fly:hover{background:var(--accent-dark)}
+.iw-btn-photo{background:transparent;border:1px solid var(--border)!important;color:var(--text)}
+.iw-btn-photo:hover{border-color:var(--primary)!important;color:var(--primary)}
+
+/* Airplane marker */
+.airplane-icon{
+  font-size:32px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35));
+  transition:transform .08s linear;pointer-events:none
+}
+
+/* Globe overlay controls */
+.globe-controls-top{
+  position:absolute;top:calc(var(--nav-height) + 1rem);left:50%;transform:translateX(-50%);
+  z-index:10;display:flex;gap:.5rem;background:rgba(0,0,0,.55);
+  backdrop-filter:blur(12px);border-radius:24px;padding:4px;border:1px solid rgba(255,255,255,.12)
+}
+.globe-mode-btn{
+  padding:.5rem 1.1rem;border-radius:20px;border:none;cursor:pointer;
+  font-size:.82rem;font-weight:500;color:rgba(255,255,255,.7);
+  background:transparent;transition:all .2s;white-space:nowrap;font-family:inherit
+}
+.globe-mode-btn.active{background:var(--primary);color:#fff;box-shadow:0 2px 8px rgba(22,93,255,.4)}
+.globe-mode-btn:hover:not(.active){color:#fff;background:rgba(255,255,255,.1)}
+.globe-locate-btn{
+  width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.2);
+  background:rgba(0,0,0,.4);cursor:pointer;font-size:1.1rem;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;margin-left:.3rem;color:#fff;backdrop-filter:blur(8px)
+}
+.globe-locate-btn:hover{background:var(--primary);border-color:var(--primary);box-shadow:0 0 16px rgba(22,93,255,.5)}
+.globe-locate-btn.locating{animation:pulse 1.5s ease-in-out infinite}
+.globe-locate-btn.my-location{background:var(--accent);border-color:var(--accent)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(54,207,201,.5)}50%{box-shadow:0 0 0 12px rgba(54,207,201,0)}}
+.user-location-dot{
+  width:20px;height:20px;border-radius:50%;background:var(--accent);
+  border:3px solid #fff;box-shadow:0 0 0 8px rgba(54,207,201,.35);
+  animation:pulse 2s ease-in-out infinite
+}
+
+.globe-hint{
+  position:absolute;bottom:8rem;left:50%;transform:translateX(-50%);
+  color:rgba(255,255,255,.5);font-size:.8rem;z-index:10;text-align:center;
+  animation:fadeInOut 4s ease-in-out infinite;pointer-events:none
+}
+@keyframes fadeInOut{0%,100%{opacity:.3}50%{opacity:.8}}
+
+.globe-filter-bar{
+  position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);
+  z-index:10;display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center
+}
+.globe-filter-btn{
+  padding:.5rem 1rem;border-radius:20px;border:1px solid rgba(255,255,255,.25);
+  background:rgba(0,0,0,.4);color:#fff;cursor:pointer;font-size:.8rem;
+  backdrop-filter:blur(8px);transition:all .2s;font-weight:500;font-family:inherit
+}
+.globe-filter-btn:hover,.globe-filter-btn.active{background:var(--primary);border-color:var(--primary)}
+
+.trajectory-bar{
+  position:absolute;bottom:11rem;left:50%;transform:translateX(-50%);
+  z-index:10;background:rgba(0,0,0,.7);color:#fff;padding:.5rem 1rem;
+  border-radius:20px;font-size:.82rem;backdrop-filter:blur(8px);
+  pointer-events:none;opacity:0;transition:opacity .3s;
+  display:flex;align-items:center;gap:.5rem
+}
+.trajectory-bar.visible{opacity:1}
+
+/* ---------- Photo Gallery ---------- */
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.25rem}
+.photo-card{
+  border-radius:var(--radius);overflow:hidden;background:var(--bg-secondary);
+  box-shadow:var(--shadow);transition:transform .25s,box-shadow .25s;
+  cursor:pointer;border:1px solid var(--border)
+}
+.photo-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.photo-card img{width:100%;height:220px;object-fit:cover;display:block;background:var(--bg-tertiary)}
+.photo-card .photo-info{padding:.85rem 1rem}
+.photo-card .photo-title{font-weight:600;color:var(--text);font-size:.95rem}
+.photo-card .photo-meta{font-size:.8rem;color:var(--text-secondary);margin-top:.2rem}
+.gallery-filters{display:flex;gap:.75rem;margin-bottom:2rem;flex-wrap:wrap;justify-content:center}
+.gallery-filter{
+  padding:.45rem 1rem;border-radius:20px;border:1px solid var(--border);
+  background:var(--bg);color:var(--text-secondary);cursor:pointer;
+  font-size:.85rem;transition:all .2s
+}
+.gallery-filter:hover,.gallery-filter.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.upload-area{
+  border:2px dashed var(--border);border-radius:var(--radius);padding:2rem;
+  text-align:center;cursor:pointer;transition:border-color .2s;margin-bottom:1.5rem
+}
+.upload-area:hover{border-color:var(--primary)}
+.upload-area input{display:none}
+
+/* ---------- Lightbox ---------- */
+.lightbox{
+  position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.92);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .3s
+}
+.lightbox.open{opacity:1;pointer-events:all}
+.lightbox img{max-width:90vw;max-height:85vh;border-radius:8px;object-fit:contain}
+.lightbox .nav-btn{
+  position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.15);
+  border:none;color:#fff;font-size:2rem;width:50px;height:50px;border-radius:50%;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s
+}
+.lightbox .nav-btn:hover{background:rgba(255,255,255,.3)}
+.lightbox .nav-btn.prev{left:1.5rem}
+.lightbox .nav-btn.next{right:1.5rem}
+.lightbox .close-lb{position:absolute;top:1.5rem;right:1.5rem;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:1.5rem;width:44px;height:44px;border-radius:50%;cursor:pointer}
+.lightbox .lb-caption{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);color:#fff;font-size:.9rem;text-align:center}
+
+/* ---------- Mood Journal ---------- */
+.timeline{position:relative;padding-left:2rem}
+.timeline::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--border);border-radius:1px}
+.mood-entry{position:relative;margin-bottom:2rem;padding:1.25rem;background:var(--bg-secondary);border-radius:var(--radius);border:1px solid var(--border);transition:box-shadow .2s}
+.mood-entry:hover{box-shadow:var(--shadow)}
+.mood-entry::before{content:'';position:absolute;left:-2.3rem;top:1.5rem;width:10px;height:10px;border-radius:50%;background:var(--primary);border:2px solid var(--bg)}
+.mood-entry .mood-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem}
+.mood-entry .mood-date{font-size:.85rem;color:var(--text-secondary)}
+.mood-entry .mood-tags{display:flex;gap:.4rem;flex-wrap:wrap}
+.mood-entry .mood-tag-item{font-size:.75rem;padding:.15rem .6rem;border-radius:10px;background:var(--bg-tertiary);color:var(--text-secondary)}
+.mood-entry .mood-content{margin-top:.75rem;color:var(--text);line-height:1.7}
+.mood-entry .mood-visibility{font-size:.75rem;color:var(--text-tertiary);margin-top:.5rem}
+.mood-form{background:var(--bg-secondary);border-radius:var(--radius);padding:1.5rem;border:1px solid var(--border);margin-bottom:2rem}
+.mood-form textarea{width:100%;border:1px solid var(--border);border-radius:var(--radius-sm);padding:.75rem;font-family:inherit;font-size:.9rem;resize:vertical;background:var(--bg);color:var(--text);min-height:100px}
+.mood-form .form-row{display:flex;gap:.75rem;margin-top:.75rem;flex-wrap:wrap;align-items:center}
+.mood-form select,.mood-form button{padding:.5rem 1rem;border-radius:var(--radius-sm);font-size:.85rem}
+.mood-form select{border:1px solid var(--border);background:var(--bg);color:var(--text)}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.6rem 1.4rem;border-radius:var(--radius-sm);font-size:.9rem;font-weight:500;cursor:pointer;transition:all .2s;border:none;font-family:inherit}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark);transform:translateY(-1px)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-outline:hover{border-color:var(--primary);color:var(--primary)}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-accent:hover{background:var(--accent-dark)}
+.btn-sm{padding:.4rem .85rem;font-size:.8rem}
+
+/* ---------- Next Trip ---------- */
+.next-trip-card{background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:var(--radius-lg);padding:2.5rem;color:#fff;display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:center;box-shadow:var(--shadow-lg)}
+.countdown{display:flex;gap:1.25rem}
+.countdown-item{text-align:center;background:rgba(255,255,255,.15);border-radius:var(--radius);padding:.75rem 1rem;min-width:70px;backdrop-filter:blur(4px)}
+.countdown-item .num{font-size:2rem;font-weight:700;line-height:1}
+.countdown-item .label{font-size:.75rem;opacity:.8;margin-top:.25rem}
+.next-trip-info h3{font-size:1.75rem;margin-bottom:.5rem}
+.next-trip-info .dest{font-size:1.1rem;opacity:.9}
+.weather-forecast{display:flex;gap:.75rem;overflow-x:auto;padding:.5rem 0}
+.forecast-day{background:var(--bg-secondary);border-radius:var(--radius-sm);padding:.75rem;text-align:center;min-width:80px;flex-shrink:0;border:1px solid var(--border)}
+.forecast-day .day-name{font-size:.8rem;color:var(--text-secondary);font-weight:500}
+.forecast-day .day-icon{font-size:1.8rem;margin:.3rem 0}
+.forecast-day .day-temp{font-weight:600;color:var(--text);font-size:.9rem}
+.forecast-day .day-rain{font-size:.7rem;color:var(--accent)}
+.smart-tips{background:#fff3e0;border-left:3px solid #ff9800;padding:.75rem 1rem;border-radius:0 var(--radius-sm) var(--radius-sm) 0;margin-top:.5rem}
+[data-theme="dark"] .smart-tips{background:#3e2e1a}
+
+/* ---------- Route Planner ---------- */
+.route-planner{display:grid;grid-template-columns:1fr 1fr;gap:2rem}
+.route-form .stop-list{margin:.75rem 0}
+.route-form .stop-item{display:flex;gap:.5rem;align-items:center;margin-bottom:.5rem}
+.route-form .stop-item input{flex:1;padding:.55rem .75rem;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:.9rem;background:var(--bg);color:var(--text)}
+.route-form .stop-item .remove-stop{background:none;border:none;color:var(--text-tertiary);cursor:pointer;font-size:1.2rem}
+.route-result-card{background:var(--bg-secondary);border-radius:var(--radius);padding:1.25rem;border:1px solid var(--border);margin-bottom:1rem}
+.route-result-card .segment{display:flex;align-items:center;gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--border)}
+.route-result-card .segment:last-child{border-bottom:none}
+.segment .transport-icon{font-size:1.5rem;width:36px;text-align:center}
+.segment .segment-info{flex:1}
+.segment .segment-route{font-weight:500;color:var(--text)}
+.segment .segment-meta{font-size:.8rem;color:var(--text-secondary)}
+
+/* Multi-scheme route cards */
+.schemes-grid{display:flex;flex-direction:column;gap:1rem;margin-top:.5rem}
+.scheme-card{
+  background:var(--bg);border-radius:var(--radius);border:2px solid var(--border);
+  overflow:hidden;transition:all .2s;cursor:pointer
+}
+.scheme-card:hover{border-color:var(--primary-light);box-shadow:var(--shadow)}
+.scheme-card.selected{border-color:var(--primary);box-shadow:0 0 0 4px rgba(22,93,255,.12)}
+.scheme-card-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1rem 1.25rem;gap:1rem;flex-wrap:wrap
+}
+.scheme-card-header .scheme-badge{
+  display:inline-flex;align-items:center;gap:.35rem;
+  padding:.25rem .7rem;border-radius:14px;font-size:.78rem;font-weight:600;white-space:nowrap
+}
+.scheme-badge.flight{background:#e8f0ff;color:#165DFF}
+.scheme-badge.train{background:#e6f9f8;color:#0d9488}
+.scheme-badge.car{background:#fff7ed;color:#c2410c}
+.scheme-badge.mix{background:#f0fdf4;color:#15803d}
+.scheme-badge.economy{background:#fefce8;color:#a16207}
+.scheme-card-header .scheme-stats{display:flex;gap:1.25rem;font-size:.85rem;color:var(--text-secondary)}
+.scheme-card-header .scheme-stats strong{color:var(--text);font-size:1rem}
+.scheme-card-body{padding:0 1.25rem 1rem;display:none}
+.scheme-card.expanded .scheme-card-body{display:block}
+.scheme-card-body .segment{display:flex;align-items:center;gap:.75rem;padding:.55rem 0;border-bottom:1px dashed var(--border)}
+.scheme-card-body .segment:last-child{border-bottom:none}
+.scheme-expand-hint{font-size:.75rem;color:var(--text-tertiary);text-align:center;padding:.4rem 0 0}
+.scheme-card.expanded .scheme-expand-hint{display:none}
+.scheme-tag{display:inline-block;font-size:.68rem;padding:.1rem .45rem;border-radius:6px;margin-left:.3rem;background:var(--bg-tertiary);color:var(--text-secondary)}
+.scheme-tag.best{background:#fff7ed;color:#c2410c;font-weight:600}
+.scheme-tag.fast{background:#e8f0ff;color:#165DFF;font-weight:600}
+.scheme-tag.cheap{background:#f0fdf4;color:#15803d;font-weight:600}
+
+/* ---------- Weather Panel ---------- */
+.weather-panel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.75rem}
+.weather-day-card{background:var(--bg-secondary);border-radius:var(--radius);padding:1rem;text-align:center;border:1px solid var(--border)}
+.weather-day-card .wd-date{font-size:.8rem;color:var(--text-secondary)}
+.weather-day-card .wd-icon{font-size:2rem;margin:.4rem 0}
+.weather-day-card .wd-temp{font-weight:700;font-size:1.1rem}
+.weather-day-card .wd-detail{font-size:.75rem;color:var(--text-tertiary);margin-top:.25rem}
+.travel-advisory{background:var(--bg-secondary);border-radius:var(--radius);padding:1.5rem;border:1px solid var(--border);margin-top:2rem}
+.advisory-item{display:flex;gap:.75rem;padding:.6rem 0;align-items:flex-start}
+.advisory-item .ad-icon{font-size:1.2rem;flex-shrink:0}
+
+/* ---------- Notes Hub ---------- */
+.notes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1.25rem}
+.note-card{background:var(--bg-secondary);border-radius:var(--radius);padding:1.5rem;border:1px solid var(--border);cursor:pointer;transition:all .2s}
+.note-card:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.note-card .note-type{display:inline-block;padding:.2rem .7rem;border-radius:10px;font-size:.75rem;font-weight:500;margin-bottom:.5rem}
+.note-type.food{background:#fff0f0;color:#e74c3c}
+.note-type.scenic{background:#f0fff4;color:#27ae60}
+.note-type.shopping{background:#fff8f0;color:#e67e22}
+.note-type.transport{background:#f0f4ff;color:var(--primary)}
+.note-card h4{margin-bottom:.4rem}
+.note-card .note-meta{font-size:.8rem;color:var(--text-secondary)}
+.note-editor{background:var(--bg-secondary);border-radius:var(--radius);padding:1.5rem;border:1px solid var(--border)}
+.note-editor input,.note-editor textarea,.note-editor select{width:100%;padding:.55rem .75rem;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:.9rem;margin-bottom:.75rem;background:var(--bg);color:var(--text);font-family:inherit}
+.note-editor textarea{min-height:200px;resize:vertical}
+.note-editor .editor-toolbar{display:flex;gap:.4rem;margin-bottom:.75rem;flex-wrap:wrap}
+
+/* ---------- Modal ---------- */
+.modal-overlay{position:fixed;inset:0;z-index:2500;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--bg);border-radius:var(--radius-lg);padding:2rem;max-width:600px;width:90vw;max-height:85vh;overflow-y:auto;box-shadow:var(--shadow-lg);border:1px solid var(--border)}
+.modal h3{margin-bottom:1rem}
+.modal .modal-actions{display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem}
+.dest-preview{background:var(--bg-tertiary);border-radius:var(--radius-sm);padding:.75rem 1rem;margin:.5rem 0;display:flex;align-items:center;gap:.75rem}
+.dest-preview .dest-coords{font-size:.8rem;color:var(--text-secondary)}
+
+/* Destination advice panel */
+.advice-container{margin-top:1rem;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.advice-tabs{display:flex;background:var(--bg-tertiary);overflow-x:auto;scrollbar-width:none}
+.advice-tabs::-webkit-scrollbar{display:none}
+.advice-tab{
+  flex-shrink:0;padding:.5rem .85rem;font-size:.78rem;font-weight:500;
+  border:none;background:transparent;color:var(--text-secondary);cursor:pointer;
+  border-bottom:2px solid transparent;transition:all .2s;font-family:inherit;white-space:nowrap
+}
+.advice-tab:hover{color:var(--primary)}
+.advice-tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.advice-panel-body{padding:1rem;max-height:280px;overflow-y:auto}
+.advice-section{display:none}
+.advice-section.active{display:block}
+.advice-section h5{font-size:.85rem;margin-bottom:.5rem;display:flex;align-items:center;gap:.4rem;color:var(--text)}
+.advice-item{
+  display:flex;gap:.4rem;padding:.3rem 0;font-size:.82rem;color:var(--text-secondary);
+  align-items:flex-start;line-height:1.5
+}
+.advice-item .advice-icon{flex-shrink:0;font-size:.9rem}
+.advice-loading{
+  text-align:center;padding:1.5rem;color:var(--text-tertiary);font-size:.82rem
+}
+.advice-weather-badge{
+  display:inline-flex;align-items:center;gap:.25rem;padding:.2rem .55rem;
+  border-radius:10px;font-size:.75rem;font-weight:500;margin-left:.4rem
+}
+.advice-weather-badge.good{background:#e8f5e9;color:#2e7d32}
+.advice-weather-badge.warn{background:#fff3e0;color:#e65100}
+.advice-related-notes{font-size:.78rem}
+.advice-related-notes a{color:var(--primary);cursor:pointer;text-decoration:underline}
+
+/* ---------- Footer ---------- */
+.footer{text-align:center;padding:3rem 2rem;border-top:1px solid var(--border);color:var(--text-tertiary);font-size:.85rem}
+
+/* ---------- Toast ---------- */
+.toast-container{position:fixed;top:5rem;right:1.5rem;z-index:4000;display:flex;flex-direction:column;gap:.5rem}
+.toast{background:var(--text);color:var(--bg);padding:.75rem 1.25rem;border-radius:var(--radius-sm);font-size:.85rem;box-shadow:var(--shadow-lg);animation:slideIn .3s ease}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ---------- Responsive ---------- */
+@media(max-width:1024px){.route-planner{grid-template-columns:1fr}.next-trip-card{grid-template-columns:1fr;text-align:center}.countdown{justify-content:center}}
+@media(max-width:768px){
+  .nav-links{display:none}
+  .nav-links.mobile-open{display:flex;flex-direction:column;position:absolute;top:var(--nav-height);left:0;right:0;background:var(--bg);border-bottom:1px solid var(--border);padding:1rem 2rem;box-shadow:var(--shadow);gap:1rem}
+  .mobile-menu-btn{display:block}
+  .section{padding:3rem 1rem}
+  h1{font-size:1.75rem}h2{font-size:1.5rem}
+  .globe-section{height:60vh;min-height:400px}
+  .photo-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+  .notes-grid{grid-template-columns:1fr}
+  .globe-controls-top{flex-wrap:wrap;justify-content:center;gap:.25rem}
+  .globe-mode-btn{padding:.4rem .75rem;font-size:.75rem}
+  .globe-filter-btn{padding:.4rem .75rem;font-size:.73rem}
+}
+@media(max-width:480px){.countdown{gap:.5rem}.countdown-item{padding:.5rem;min-width:55px}.countdown-item .num{font-size:1.4rem}}
+</style>
+</head>
+<body>
+
+<!-- ==================== NAVIGATION ==================== -->
+<nav class="nav" id="navbar">
+  <div class="nav-logo"><span>🌍</span> 旅行足迹</div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#globe" class="active">地球</a></li>
+    <li><a href="#photos">照片</a></li>
+    <li><a href="#moods">心情</a></li>
+    <li><a href="#next-trip">即将出发</a></li>
+    <li><a href="#route">路线</a></li>
+    <li><a href="#weather-panel">天气</a></li>
+    <li><a href="#notes">攻略</a></li>
+  </ul>
+  <div style="display:flex;align-items:center;gap:.75rem">
+    <button class="theme-toggle" id="themeToggle" title="切换深色/浅色模式">🌓</button>
+    <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+  </div>
+</nav>
+
+<!-- ==================== GLOBE SECTION ==================== -->
+<section class="globe-section" id="globe">
+  <div class="globe-starfield" id="globeStarfield"></div>
+  <div id="globe-container"></div>
+  <div class="globe-controls-top" id="globeModeBar">
+    <button class="globe-mode-btn active" data-mode="view">🔍 浏览</button>
+    <button class="globe-mode-btn" data-mode="add">📍 添加目的地</button>
+    <button class="globe-mode-btn" data-mode="trajectory">✈️ 航迹飞行</button>
+    <button class="globe-locate-btn" id="globeLocateBtn" title="定位到我当前的位置">📍</button>
+  </div>
+  <div class="globe-hint" id="globeHint">🖱 拖拽平移 | 滚轮缩放 | Ctrl+拖拽旋转倾斜视角 | 点击标记查看详情</div>
+  <div class="trajectory-bar" id="trajectoryBar"></div>
+  <div class="globe-filter-bar" id="globeFilters">
+    <button class="globe-filter-btn active" data-filter="all">全部</button>
+    <button class="globe-filter-btn" data-filter="2024">2024年</button>
+    <button class="globe-filter-btn" data-filter="2025">2025年</button>
+    <button class="globe-filter-btn" data-filter="asia">🌏 亚洲</button>
+    <button class="globe-filter-btn" data-filter="europe">🌍 欧洲</button>
+    <button class="globe-filter-btn" data-filter="america">🌎 美洲</button>
+    <button class="globe-filter-btn" data-filter="oceania">🏝 大洋洲</button>
+    <button class="globe-filter-btn" data-filter="africa">🌍 非洲</button>
+  </div>
+</section>
+
+<!-- ==================== ADD DESTINATION MODAL ==================== -->
+<div class="modal-overlay" id="addDestModal">
+  <div class="modal" style="max-width:680px">
+    <h3>📍 添加旅行目的地</h3>
+    <div class="dest-preview" id="destPreview" style="display:none">
+      <span style="font-size:1.5rem">📍</span>
+      <div><div id="destPreviewName" style="font-weight:600"></div><div class="dest-coords" id="destPreviewCoords"></div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:.75rem">
+      <input type="text" id="addDestCity" placeholder="城市名称（如：东京）" oninput="window._onDestInput && window._onDestInput()">
+      <input type="text" id="addDestCountry" placeholder="国家/地区（如：日本）" oninput="window._onDestInput && window._onDestInput()">
+      <div style="display:flex;gap:.75rem">
+        <input type="text" id="addDestLat" placeholder="纬度" readonly style="flex:1;padding:.55rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-tertiary);color:var(--text-secondary);font-size:.85rem">
+        <input type="text" id="addDestLng" placeholder="经度" readonly style="flex:1;padding:.55rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-tertiary);color:var(--text-secondary);font-size:.85rem">
+      </div>
+      <button class="btn btn-outline btn-sm" id="locateInModal" style="align-self:flex-start;gap:.35rem;display:inline-flex;align-items:center">📍 定位到我当前的位置</button>
+      <input type="date" id="addDestDate" style="padding:.55rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text)" onchange="window._onDestInput && window._onDestInput()">
+      <select id="addDestRegion" style="padding:.55rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text)" onchange="window._onDestInput && window._onDestInput()">
+        <option value="asia">🌏 亚洲</option><option value="europe">🌍 欧洲</option><option value="america">🌎 美洲</option><option value="oceania">🏝 大洋洲</option><option value="africa">🌍 非洲</option>
+      </select>
+    </div>
+    <!-- Smart Travel Advice Panel -->
+    <div class="advice-container" id="adviceContainer" style="display:none">
+      <div class="advice-tabs" id="adviceTabs"></div>
+      <div class="advice-panel-body" id="advicePanelBody">
+        <div class="advice-loading" id="adviceLoading">✨ AI 正在为你生成旅行建议...</div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="cancelAddDest">取消</button>
+      <button class="btn btn-primary" id="saveAddDest">✨ 添加目的地</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== PHOTO GALLERY ==================== -->
+<section class="section" id="photos">
+  <div class="section-inner">
+    <h2 class="section-title">📸 旅行照片</h2>
+    <p class="section-subtitle">每一帧都是珍贵的记忆</p>
+    <div class="gallery-filters" id="galleryFilters"><button class="gallery-filter active" data-filter="all">全部</button></div>
+    <div class="upload-area" id="uploadArea">
+      <div>📤 点击或拖拽上传照片</div>
+      <div style="font-size:.8rem;color:var(--text-tertiary);margin-top:.3rem">支持 JPG、PNG、WebP 格式</div>
+      <input type="file" id="photoUpload" accept="image/*" multiple>
+    </div>
+    <div class="photo-grid" id="photoGrid"></div>
+  </div>
+</section>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox">
+  <button class="close-lb" id="closeLightbox">✕</button>
+  <button class="nav-btn prev" id="lbPrev">‹</button>
+  <img src="" alt="" id="lbImage">
+  <button class="nav-btn next" id="lbNext">›</button>
+  <div class="lb-caption" id="lbCaption"></div>
+</div>
+
+<!-- ==================== MOOD JOURNAL ==================== -->
+<section class="section" id="moods">
+  <div class="section-inner">
+    <h2 class="section-title">💭 旅行心情</h2>
+    <p class="section-subtitle">记录旅途中的每一个感受</p>
+    <div class="mood-form" id="moodForm">
+      <textarea id="moodContent" placeholder="写下你的旅行心情..."></textarea>
+      <div class="form-row">
+        <select id="moodTag"><option value="😊 开心">😊 开心</option><option value="😌 放松">😌 放松</option><option value="🤩 惊喜">🤩 惊喜</option><option value="😴 疲惫">😴 疲惫</option><option value="🤔 思考">🤔 思考</option><option value="🥰 感动">🥰 感动</option></select>
+        <select id="moodLocation"><option value="">选择地点（可选）</option></select>
+        <select id="moodVisibility"><option value="public">🌐 公开</option><option value="private">🔒 私密</option></select>
+        <button class="btn btn-primary" id="saveMood">发布心情</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap" id="moodTagFilters"></div>
+    <div class="timeline" id="moodTimeline"></div>
+  </div>
+</section>
+
+<!-- ==================== NEXT TRIP ==================== -->
+<section class="section" id="next-trip">
+  <div class="section-inner">
+    <h2 class="section-title">🚀 即将出发</h2>
+    <p class="section-subtitle">下一段旅程，即将开启</p>
+    <div class="next-trip-card" id="nextTripCard">
+      <div class="next-trip-info">
+        <h3 id="nextDestName">设置你的下一次旅行</h3>
+        <p class="dest" id="nextDestDetail"></p>
+        <div class="countdown" id="countdown" style="margin-top:1.5rem"></div>
+        <div style="margin-top:1.25rem"><button class="btn" style="background:rgba(255,255,255,.2);color:#fff" id="editNextTrip">✏️ 编辑行程</button></div>
+      </div>
+      <div>
+        <h4 style="margin-bottom:.75rem">📋 行程期待</h4>
+        <ul id="expectationsList" style="list-style:none;font-size:.9rem;opacity:.9"></ul>
+        <div style="margin-top:1.5rem">
+          <h4 style="margin-bottom:.5rem">🌤 目的地天气预报</h4>
+          <div class="weather-forecast" id="nextTripWeather"></div>
+          <div class="smart-tips" id="smartTips" style="margin-top:.75rem;color:var(--text)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== ROUTE PLANNER ==================== -->
+<section class="section" id="route">
+  <div class="section-inner">
+    <h2 class="section-title">🗺 路线规划</h2>
+    <p class="section-subtitle">规划最佳旅行路线，对比多种交通方式</p>
+    <div class="route-planner">
+      <div class="route-form">
+        <h4>📍 添加途经点</h4>
+        <div class="stop-list" id="stopList">
+          <div class="stop-item"><input placeholder="出发地" value="北京"><button class="remove-stop">✕</button></div>
+          <div class="stop-item"><input placeholder="目的地" value="上海"><button class="remove-stop">✕</button></div>
+        </div>
+        <button class="btn btn-outline btn-sm" id="addStop">+ 添加途经点</button>
+        <div style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap">
+          <select id="transportMode" style="padding:.5rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg);color:var(--text)">
+            <option value="all">🔍 全部方案对比</option><option value="flight">✈️ 飞机优先</option><option value="train">🚄 高铁优先</option><option value="car">🚗 自驾自由</option><option value="optimal">🚀 综合最优</option><option value="economy">💰 经济实惠</option>
+          </select>
+          <button class="btn btn-primary" id="planRoute">🚀 规划路线</button>
+          <button class="btn btn-outline btn-sm" id="saveRoute">💾 保存选中方案</button>
+        </div>
+      </div>
+      <div>
+        <h4 style="margin-bottom:1rem">📊 路线方案</h4>
+        <div id="routeResults"><p style="color:var(--text-tertiary)">点击"规划路线"查看方案</p></div>
+        <div style="margin-top:1rem"><h4 style="margin-bottom:.5rem">💾 已保存方案</h4><div id="savedRoutes"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== WEATHER PANEL ==================== -->
+<section class="section" id="weather-panel">
+  <div class="section-inner">
+    <h2 class="section-title">🌤 目的地天气</h2>
+    <p class="section-subtitle">提前了解天气，做好出行准备</p>
+    <div style="display:flex;gap:.75rem;margin-bottom:2rem;flex-wrap:wrap;align-items:center">
+      <input type="text" id="weatherCity" placeholder="输入城市名称" value="东京" style="padding:.55rem .75rem;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:.9rem;background:var(--bg);color:var(--text)">
+      <button class="btn btn-primary" id="fetchWeather">查询天气</button>
+    </div>
+    <div class="weather-panel-grid" id="weatherPanelGrid"><p style="color:var(--text-tertiary);grid-column:1/-1">输入城市名称并点击查询</p></div>
+    <div class="travel-advisory" id="travelAdvisory"></div>
+  </div>
+</section>
+
+<!-- ==================== NOTES HUB ==================== -->
+<section class="section" id="notes">
+  <div class="section-inner">
+    <h2 class="section-title">📝 旅行攻略</h2>
+    <p class="section-subtitle">分享你的旅行心得与实用攻略</p>
+    <div style="display:flex;gap:.75rem;margin-bottom:1.5rem;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" id="newNoteBtn">+ 写攻略</button>
+      <button class="btn btn-outline btn-sm" id="exportAllNotes">📥 导出全部</button>
+    </div>
+    <div class="notes-grid" id="notesGrid"></div>
+  </div>
+</section>
+
+<!-- Note Editor Modal -->
+<div class="modal-overlay" id="noteModal">
+  <div class="modal">
+    <h3 id="noteModalTitle">写攻略</h3>
+    <div class="note-editor">
+      <input type="text" id="noteTitle" placeholder="攻略标题">
+      <select id="noteType"><option value="food">🍜 美食攻略</option><option value="scenic">🏞 景点攻略</option><option value="shopping">🛍 购物攻略</option><option value="transport">🚌 交通攻略</option></select>
+      <div class="editor-toolbar">
+        <button class="btn btn-outline btn-sm" data-cmd="bold"><b>B</b></button>
+        <button class="btn btn-outline btn-sm" data-cmd="italic"><i>I</i></button>
+        <button class="btn btn-outline btn-sm" data-cmd="underline"><u>U</u></button>
+        <button class="btn btn-outline btn-sm" data-cmd="h3">H3</button>
+        <button class="btn btn-outline btn-sm" data-cmd="ul">• 列表</button>
+        <button class="btn btn-outline btn-sm" data-cmd="link">🔗</button>
+      </div>
+      <textarea id="noteContent" placeholder="开始写你的攻略内容...支持 Markdown 格式"></textarea>
+      <div style="display:flex;gap:.5rem;align-items:center">
+        <input type="text" id="noteTags" placeholder="标签（用逗号分隔）" style="margin-bottom:0">
+        <label style="display:flex;align-items:center;gap:.3rem;font-size:.85rem;white-space:nowrap;cursor:pointer"><input type="checkbox" id="notePublic" checked> 🌐 公开分享</label>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="cancelNote">取消</button>
+      <button class="btn btn-primary" id="saveNote">保存攻略</button>
+    </div>
+  </div>
+</div>
+
+<!-- Next Trip Edit Modal -->
+<div class="modal-overlay" id="nextTripModal">
+  <div class="modal">
+    <h3>✏️ 编辑下一次旅行</h3>
+    <div style="display:flex;flex-direction:column;gap:.75rem">
+      <input type="text" id="editNextDest" placeholder="目的地（如：东京）">
+      <div style="display:flex;gap:.75rem">
+        <input type="date" id="editNextDate" style="flex:1;padding:.55rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text)">
+        <input type="number" id="editNextDuration" placeholder="行程天数" min="1" style="flex:1;padding:.55rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text)">
+      </div>
+      <div style="display:flex;gap:.75rem">
+        <input type="text" id="editNextLat" placeholder="纬度（如：35.6762）" style="flex:1;padding:.55rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text)">
+        <input type="text" id="editNextLng" placeholder="经度（如：139.6503）" style="flex:1;padding:.55rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text)">
+      </div>
+      <textarea id="editNextExpectations" placeholder="行程期待（每行一个）" rows="4" style="padding:.55rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font-family:inherit"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="cancelNextTrip">取消</button>
+      <button class="btn btn-primary" id="saveNextTrip">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Footer -->
+<footer class="footer">
+  <p>旅行足迹 · Travel Footprint &copy; 2025</p>
+  <p style="margin-top:.3rem">记录每一次远行，珍藏每一份回忆 🌍</p>
+</footer>
+
+<!-- ==================== 高德地图 JS API v2.0 ==================== -->
+<!-- 🔑 请替换为你自己的高德地图 Key：https://lbs.amap.com/ 注册获取 -->
+<script>
+// ╔══════════════════════════════════════════════════╗
+// ║ 🔑 高德地图 API Key — 请替换为你自己的 Key    ║
+// ║ 前往 https://lbs.amap.com/ 注册并创建应用获取  ║
+// ║ 服务平台选择「Web端(JS API)」                  ║
+// ╚══════════════════════════════════════════════════╝
+var AMAP_KEY = 'c60393d948abbe3f50901a3ca043f569';
+</script>
+<script src="https://webapi.amap.com/maps?v=2.0&key=c60393d948abbe3f50901a3ca043f569&plugin=AMap.Geocoder,AMap.ToolBar,AMap.Scale,AMap.MapType"></script>
+
+<!-- ==================== APPLICATION JS ==================== -->
+<script>
+(function() {
+'use strict';
+
+// ==================== DATA STORE ====================
+var STORAGE_KEY = 'travel_footprint_data_v3';
+
+var defaultData = {
+  travels: [
+    { id: '1', city: '东京', country: '日本', lat: 35.6762, lng: 139.6503, visitDate: '2024-03-15', region: 'asia', year: '2024', photos: [
+      { id: 'p1', title: '浅草寺的早晨', date: '2024-03-16', device: 'iPhone 15 Pro', description: '清晨的浅草寺格外宁静，阳光穿过雷门洒在参道上。' },
+      { id: 'p2', title: '涩谷十字路口', date: '2024-03-17', device: 'iPhone 15 Pro', description: '世界上最繁忙的十字路口，人潮涌动的瞬间。' }
+    ], moods: [
+      { id: 'm1', date: '2024-03-15', content: '终于到达东京！从成田机场坐NEX到市区，一路上看到的景色让我兴奋不已。城市干净整洁，一切都井井有条。', tags: ['🤩 惊喜'], isPrivate: false },
+      { id: 'm2', date: '2024-03-17', content: '今天在涩谷逛了一整天，虽然很累但收获满满。日本的服务真的无可挑剔，每家店都让人感到温暖。', tags: ['😴 疲惫', '😊 开心'], isPrivate: false }
+    ], notes: [] },
+    { id: '2', city: '巴黎', country: '法国', lat: 48.8566, lng: 2.3522, visitDate: '2024-07-20', region: 'europe', year: '2024', photos: [
+      { id: 'p3', title: '埃菲尔铁塔夜景', date: '2024-07-21', device: 'Sony A7C', description: '整点时刻铁塔闪烁的灯光秀，浪漫至极。' }
+    ], moods: [
+      { id: 'm3', date: '2024-07-20', content: '巴黎的夏天比想象中更美。塞纳河畔的黄昏，街头艺人的手风琴声，一切像电影画面。', tags: ['😌 放松', '🥰 感动'], isPrivate: false }
+    ], notes: [
+      { id: 'n1', type: 'food', title: '巴黎必吃甜品店指南', content: '# 巴黎甜品攻略\n\n## Ladurée\n经典马卡龙...', tags: ['甜品', '法餐'], isPublic: true, shareLink: '', createdAt: '2024-07-25' }
+    ] },
+    { id: '3', city: '北京', country: '中国', lat: 39.9042, lng: 116.4074, visitDate: '2025-01-10', region: 'asia', year: '2025', photos: [
+      { id: 'p4', title: '故宫角楼', date: '2025-01-11', device: 'iPhone 15 Pro', description: '冬季的角楼在冰面上映出倒影，别有一番韵味。' }
+    ], moods: [
+      { id: 'm4', date: '2025-01-10', content: '冬天的北京虽然寒冷，但蓝天下的故宫美得让人屏息。', tags: ['🤔 思考'], isPrivate: false }
+    ], notes: [] },
+    { id: '4', city: '上海', country: '中国', lat: 31.2304, lng: 121.4737, visitDate: '2024-05-20', region: 'asia', year: '2024', photos: [], moods: [], notes: [] },
+    { id: '5', city: '成都', country: '中国', lat: 30.5728, lng: 104.0668, visitDate: '2024-09-05', region: 'asia', year: '2024', photos: [], moods: [], notes: [] },
+    { id: '6', city: '伦敦', country: '英国', lat: 51.5074, lng: -0.1278, visitDate: '2024-08-12', region: 'europe', year: '2024', photos: [], moods: [], notes: [] },
+    { id: '7', city: '纽约', country: '美国', lat: 40.7128, lng: -74.0060, visitDate: '2024-12-01', region: 'america', year: '2024', photos: [], moods: [], notes: [] },
+    { id: '8', city: '悉尼', country: '澳大利亚', lat: -33.8688, lng: 151.2093, visitDate: '2025-02-14', region: 'oceania', year: '2025', photos: [], moods: [], notes: [] },
+    { id: '9', city: '开普敦', country: '南非', lat: -33.9249, lng: 18.4241, visitDate: '2025-04-22', region: 'africa', year: '2025', photos: [], moods: [], notes: [] },
+    { id: '10', city: '迪拜', country: '阿联酋', lat: 25.2048, lng: 55.2708, visitDate: '2025-01-28', region: 'asia', year: '2025', photos: [], moods: [], notes: [] },
+    { id: '11', city: '曼谷', country: '泰国', lat: 13.7563, lng: 100.5018, visitDate: '2024-11-10', region: 'asia', year: '2024', photos: [], moods: [], notes: [] },
+    { id: '12', city: '首尔', country: '韩国', lat: 37.5665, lng: 126.9780, visitDate: '2024-06-18', region: 'asia', year: '2024', photos: [], moods: [], notes: [] },
+    { id: '13', city: '罗马', country: '意大利', lat: 41.9028, lng: 12.4964, visitDate: '2024-09-30', region: 'europe', year: '2024', photos: [], moods: [], notes: [] },
+    { id: '14', city: '新加坡', country: '新加坡', lat: 1.3521, lng: 103.8198, visitDate: '2025-03-08', region: 'asia', year: '2025', photos: [], moods: [], notes: [] }
+  ],
+  nextTrip: { destination: '冰岛·雷克雅未克', lat: 64.1466, lng: -21.9426, startDate: '2025-08-15', duration: 10, expectations: ['看极光', '蓝湖温泉', '黄金圈自驾', '冰川徒步'], itinerary: [] },
+  routes: [],
+  settings: { theme: 'light' }
+};
+
+function loadData() {
+  try { var raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(defaultData)); }
+  catch(e) { return JSON.parse(JSON.stringify(defaultData)); }
+}
+function saveData(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+var appData = loadData();
+
+// ==================== UTILS ====================
+function $(sel) { return document.querySelector(sel); }
+function $$(sel) { return document.querySelectorAll(sel); }
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function formatDate(d) { return new Date(d).toLocaleDateString('zh-CN', { year:'numeric',month:'long',day:'numeric' }); }
+function showToast(msg) {
+  var el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  $('#toastContainer').appendChild(el);
+  setTimeout(function() { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(function() { el.remove(); }, 300); }, 2500);
+}
+
+// ==================== THEME ====================
+function initTheme() {
+  document.documentElement.setAttribute('data-theme', appData.settings.theme || 'light');
+  $('#themeToggle').textContent = appData.settings.theme === 'dark' ? '☀️' : '🌓';
+}
+$('#themeToggle').addEventListener('click', function() {
+  var next = appData.settings.theme === 'dark' ? 'light' : 'dark';
+  appData.settings.theme = next; saveData(appData);
+  document.documentElement.setAttribute('data-theme', next);
+  $('#themeToggle').textContent = next === 'dark' ? '☀️' : '🌓';
+  // Update map style if map exists
+  if (window._map) {
+    var isDark = next === 'dark';
+    window._map.setMapStyle(isDark ? 'amap://styles/dark' : 'amap://styles/light');
+  }
+});
+
+// ==================== NAVIGATION ====================
+var navbar = $('#navbar');
+window.addEventListener('scroll', function() { navbar.classList.toggle('scrolled', window.scrollY > 10); });
+$$('.nav-links a').forEach(function(link) {
+  link.addEventListener('click', function() {
+    $$('.nav-links a').forEach(function(l) { l.classList.remove('active'); });
+    this.classList.add('active');
+    $('#navLinks').classList.remove('mobile-open');
+    var target = document.querySelector(this.getAttribute('href'));
+    if (target) target.scrollIntoView({ behavior: 'smooth' });
+  });
+});
+$('#mobileMenuBtn').addEventListener('click', function() { $('#navLinks').classList.toggle('mobile-open'); });
+var sectionIds = [].map.call($$('section[id]'), function(s) { return s.id; });
+window.addEventListener('scroll', function() {
+  var pos = window.scrollY + 150, cur = sectionIds[0];
+  sectionIds.forEach(function(id) { var el = document.getElementById(id); if (el && el.offsetTop <= pos) cur = id; });
+  $$('.nav-links a').forEach(function(l) { l.classList.toggle('active', l.getAttribute('href') === '#' + cur); });
+});
+
+// ==================== AMAP GLOBE ENGINE ====================
+var map, currentMode = 'view';
+var travelMarkers = [];         // { travelId, marker }
+var flightPolyline = null;     // AMap.Polyline for flight path
+var airplaneMarker = null;    // AMap.Marker for airplane
+var airplaneAnimTimer = null;
+var trajectoryFirstTravel = null;
+var pendingDestLngLat = null;
+var allInfoWindows = [];       // Track open infowindows
+var userLocationMarker = null; // User's GPS location marker
+var userLocationLngLat = null; // [lng, lat] of user
+
+function initMap() {
+  var container = $('#globe-container');
+
+  // Check if AMap loaded
+  if (typeof AMap === 'undefined') {
+    container.innerHTML = '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:#fff;z-index:20;background:rgba(0,0,0,.8);padding:2rem;border-radius:16px;max-width:480px"><h3 style="margin-bottom:.75rem">⚠️ 高德地图未加载</h3><p style="margin-bottom:.5rem;line-height:1.6">请确认：</p><p style="font-size:.85rem;opacity:.8">1. 已将你的高德 Key 填入代码中的 <code>AMAP_KEY</code> 变量<br>2. 前往 <a href="https://lbs.amap.com/" target="_blank" style="color:#36CFC9">lbs.amap.com</a> 注册并获取 Key<br>3. 刷新页面重试</p></div>';
+    return;
+  }
+
+  map = new AMap.Map(container, {
+    zoom: 3,
+    center: [30, 22],
+    minZoom: 2,
+    maxZoom: 19,
+    viewMode: '3D',
+    pitch: 45,
+    rotation: 0,
+    mapStyle: appData.settings.theme === 'dark' ? 'amap://styles/dark' : 'amap://styles/light',
+    layers: [new AMap.TileLayer.Satellite()],
+    buildingAnimation: true,
+    zoomEnable: true,
+    dragEnable: true,
+    rotateEnable: true,
+    pitchEnable: false,
+    keyboardEnable: true,
+    scrollWheel: true,
+    doubleClickZoom: true,
+    showBuildingBlock: false,
+    showIndoorMap: false,
+    resizeEnable: true
+  });
+
+  // Auto-rotate for globe effect (subtle continuous rotation)
+  var autoRotateSpeed = 0.04;
+  var lastTime = Date.now();
+  map.on('moveend', function() {
+    lastTime = Date.now();
+  });
+
+  // Gentle globe spin when idle
+  function autoRotateGlobe() {
+    if (currentMode === 'trajectory') { requestAnimationFrame(autoRotateGlobe); return; }
+    var now = Date.now();
+    if (now - lastTime > 3000 && !map._isDragging) {
+      var currentRotation = map.getRotation();
+      map.setRotation(currentRotation + autoRotateSpeed);
+    }
+    requestAnimationFrame(autoRotateGlobe);
+  }
+  map.on('dragstart', function() { map._isDragging = true; });
+  map.on('dragend', function() { map._isDragging = false; lastTime = Date.now(); });
+  requestAnimationFrame(autoRotateGlobe);
+
+  // Animate pitch on load for dramatic globe reveal
+  setTimeout(function() {
+    map.setPitch(45);
+    map.setRotation(15);
+  }, 500);
+
+  // Add controls
+  map.addControl(new AMap.ToolBar({ position: { top: '110px', right: '20px' } }));
+  map.addControl(new AMap.Scale({ position: { bottom: '60px', left: '20px' } }));
+
+  // Satellite/Road switcher
+  var isDark = appData.settings.theme === 'dark';
+  map.setMapStyle(isDark ? 'amap://styles/dark' : 'amap://styles/light');
+  map.setLayers([new AMap.TileLayer.Satellite()]);
+
+  // Click handler for add mode
+  map.on('click', function(e) {
+    if (currentMode === 'add' && !e.target._opts) {
+      // Only if clicked on map (not on a marker)
+      pendingDestLngLat = [e.lnglat.getLng(), e.lnglat.getLat()];
+      openAddDestinationModal(e.lnglat.getLng(), e.lnglat.getLat());
+    }
+  });
+
+  // Add markers after map ready
+  addAllTravelMarkers();
+
+  window._map = map;
+}
+
+// ==================== TRAVEL MARKERS ====================
+function createMarkerEl(travel) {
+  var el = document.createElement('div');
+  el.className = 'amap-marker-content';
+  el.title = travel.city + ', ' + travel.country;
+  return el;
+}
+
+function addAllTravelMarkers(filter) {
+  filter = filter || 'all';
+  // Remove existing
+  travelMarkers.forEach(function(m) { map.remove(m.marker); });
+  travelMarkers = [];
+  allInfoWindows.forEach(function(iw) { iw.close(); });
+  allInfoWindows = [];
+
+  var travels = appData.travels.filter(function(t) {
+    if (filter === 'all') return true;
+    if (['asia','europe','america','oceania','africa'].indexOf(filter) !== -1) return t.region === filter;
+    if (filter === '2024' || filter === '2025') return t.year === filter;
+    return true;
+  });
+
+  travels.forEach(function(travel) {
+    var el = createMarkerEl(travel);
+    var marker = new AMap.Marker({
+      position: [travel.lng, travel.lat],
+      content: el,
+      anchor: 'center',
+      offset: new AMap.Pixel(0, 0),
+      zIndex: 100
+    });
+    marker.on('click', function(e) {
+      if (currentMode === 'trajectory') {
+        handleTrajectoryClick(travel);
+      } else if (currentMode === 'view') {
+        showTravelInfoWindow(travel);
+      }
+      // In add mode, markers are not interactive (map click handles it)
+    });
+    map.add(marker);
+    travelMarkers.push({ travelId: travel.id, marker: marker, element: el });
+  });
+}
+
+function refreshMarkers(filter) {
+  addAllTravelMarkers(filter);
+}
+
+// ==================== INFO WINDOW ====================
+function showTravelInfoWindow(travel) {
+  // Close all existing
+  allInfoWindows.forEach(function(iw) { iw.close(); });
+  allInfoWindows = [];
+
+  var moodsHtml = travel.moods.slice(0, 2).map(function(m) {
+    return '<span class="mood-tag">' + (m.tags[0] || '😊') + ' ' + m.content.slice(0,18) + '...</span>';
+  }).join('');
+
+  var content = '<div class="amap-info-content">' +
+    '<h4>' + travel.city + ', ' + travel.country + '</h4>' +
+    '<div class="loc">📍 ' + travel.lat.toFixed(4) + ', ' + travel.lng.toFixed(4) + '</div>' +
+    '<div class="date">📅 ' + formatDate(travel.visitDate) + '</div>' +
+    moodsHtml +
+    '<div class="iw-btns">' +
+    '<button class="iw-btn-fly" id="iwFly_' + travel.id + '">✈️ 飞过去</button>' +
+    '<button class="iw-btn-photo" id="iwPhoto_' + travel.id + '">📷 照片</button>' +
+    '</div></div>';
+
+  var infoWindow = new AMap.InfoWindow({
+    content: content,
+    offset: new AMap.Pixel(0, -25),
+    closeWhenClickMap: true
+  });
+
+  infoWindow.open(map, [travel.lng, travel.lat]);
+  allInfoWindows.push(infoWindow);
+
+  // Bind button events after DOM is in place
+  setTimeout(function() {
+    var flyBtn = document.getElementById('iwFly_' + travel.id);
+    var photoBtn = document.getElementById('iwPhoto_' + travel.id);
+    if (flyBtn) flyBtn.addEventListener('click', function() { flyToTravel(travel); });
+    if (photoBtn) photoBtn.addEventListener('click', function() { addPhotosToTravel(travel.id); });
+  }, 100);
+}
+
+function flyToTravel(travel) {
+  // Close info windows
+  allInfoWindows.forEach(function(iw) { iw.close(); });
+  allInfoWindows = [];
+  // Switch to trajectory mode
+  setGlobeMode('trajectory');
+  // Find previous travel
+  var sorted = [].concat(appData.travels).sort(function(a, b) { return new Date(b.visitDate) - new Date(a.visitDate); });
+  var prev = sorted.find(function(t) { return t.id !== travel.id && new Date(t.visitDate) < new Date(travel.visitDate); }) || sorted.find(function(t) { return t.id !== travel.id; });
+  if (prev) {
+    flyAirplane(prev, travel);
+  } else {
+    trajectoryFirstTravel = travel;
+    highlightTrajectoryMarker(travel, true);
+    showToast('📍 已选中: ' + travel.city + ' — 请点击另一个目的地');
+    $('#trajectoryBar').classList.add('visible');
+    $('#trajectoryBar').innerHTML = '🟠 起点: <strong>' + travel.city + '</strong> — 请点击目的地';
+  }
+}
+
+function addPhotosToTravel(travelId) {
+  allInfoWindows.forEach(function(iw) { iw.close(); });
+  allInfoWindows = [];
+  window._pendingPhotoTravelId = travelId;
+  $('#photoUpload').click();
+}
+
+function highlightTrajectoryMarker(travel, on) {
+  travelMarkers.forEach(function(m) {
+    if (m.travelId === travel.id && m.element) {
+      m.element.classList.toggle('trajectory-selected', on);
+    }
+  });
+}
+
+// ==================== AIRPLANE FLIGHT ANIMATION ====================
+// Generate great circle intermediate points (Haversine-based interpolation)
+function greatCirclePoints(lng1, lat1, lng2, lat2, numPoints) {
+  numPoints = numPoints || 120;
+  var points = [];
+  var toRad = Math.PI / 180;
+  var toDeg = 180 / Math.PI;
+  var phi1 = lat1 * toRad, lambda1 = lng1 * toRad;
+  var phi2 = lat2 * toRad, lambda2 = lng2 * toRad;
+  var delta = 2 * Math.asin(Math.sqrt(
+    Math.pow(Math.sin((phi2 - phi1) / 2), 2) +
+    Math.cos(phi1) * Math.cos(phi2) * Math.pow(Math.sin((lambda2 - lambda1) / 2), 2)
+  ));
+
+  for (var i = 0; i <= numPoints; i++) {
+    var f = i / numPoints;
+    if (Math.abs(delta) < 1e-10) {
+      points.push([lng1 + (lng2 - lng1) * f, lat1 + (lat2 - lat1) * f]);
+      continue;
+    }
+    var a = Math.sin((1 - f) * delta) / Math.sin(delta);
+    var b = Math.sin(f * delta) / Math.sin(delta);
+    var x = a * Math.cos(phi1) * Math.cos(lambda1) + b * Math.cos(phi2) * Math.cos(lambda2);
+    var y = a * Math.cos(phi1) * Math.sin(lambda1) + b * Math.cos(phi2) * Math.sin(lambda2);
+    var z = a * Math.sin(phi1) + b * Math.sin(phi2);
+    var phi = Math.atan2(z, Math.sqrt(x*x + y*y));
+    var lambda = Math.atan2(y, x);
+    points.push([lambda * toDeg, phi * toDeg]);
+  }
+  return points;
+}
+
+// Calculate bearing between two points
+function bearing(lng1, lat1, lng2, lat2) {
+  var toRad = Math.PI / 180, toDeg = 180 / Math.PI;
+  var dLng = (lng2 - lng1) * toRad;
+  var y = Math.sin(dLng) * Math.cos(lat2 * toRad);
+  var x = Math.cos(lat1 * toRad) * Math.sin(lat2 * toRad) - Math.sin(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.cos(dLng);
+  return Math.atan2(y, x) * toDeg;
+}
+
+// Haversine distance in km
+function haversineDist(lng1, lat1, lng2, lat2) {
+  var R = 6371, toRad = Math.PI / 180;
+  var dLat = (lat2 - lat1) * toRad, dLng = (lng2 - lng1) * toRad;
+  var a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(lat1*toRad)*Math.cos(lat2*toRad)*Math.sin(dLng/2)*Math.sin(dLng/2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function flyAirplane(fromTravel, toTravel) {
+  clearFlightPath();
+
+  var from = [fromTravel.lng, fromTravel.lat];
+  var to = [toTravel.lng, toTravel.lat];
+  var coords = greatCirclePoints(from[0], from[1], to[0], to[1], 150);
+
+  // Draw flight path polyline
+  flightPolyline = new AMap.Polyline({
+    path: coords,
+    strokeColor: '#36CFC9',
+    strokeWeight: 3,
+    strokeOpacity: 0.85,
+    lineJoin: 'round',
+    lineCap: 'round',
+    showDir: true,
+    zIndex: 200
+  });
+  map.add(flightPolyline);
+
+  // Glow line
+  var glowLine = new AMap.Polyline({
+    path: coords,
+    strokeColor: '#36CFC9',
+    strokeWeight: 8,
+    strokeOpacity: 0.2,
+    lineJoin: 'round',
+    lineCap: 'round',
+    zIndex: 199
+  });
+  map.add(glowLine);
+
+  // Create airplane marker
+  var airplaneEl = document.createElement('div');
+  airplaneEl.className = 'airplane-icon';
+  airplaneEl.textContent = '✈️';
+
+  airplaneMarker = new AMap.Marker({
+    position: from,
+    content: airplaneEl,
+    anchor: 'center',
+    offset: new AMap.Pixel(0, 0),
+    zIndex: 300
+  });
+  map.add(airplaneMarker);
+
+  // Animate
+  var totalSteps = coords.length - 1;
+  var currentStep = 0;
+  var duration = 2500;
+  var stepInterval = duration / totalSteps;
+  var startTime = null;
+
+  function animateStep(timestamp) {
+    if (!startTime) startTime = timestamp;
+    var elapsed = timestamp - startTime;
+    var progress = Math.min(elapsed / duration, 1);
+    // Ease in-out
+    var t = progress < 0.5 ? 2*progress*progress : -1+(4-2*progress)*progress;
+    var idx = t * totalSteps;
+    var i = Math.floor(idx);
+    var frac = idx - i;
+    var i2 = Math.min(i + 1, totalSteps);
+
+    var lng = coords[i][0] + (coords[i2][0] - coords[i][0]) * frac;
+    var lat = coords[i][1] + (coords[i2][1] - coords[i][1]) * frac;
+    var brg = bearing(coords[i][0], coords[i][1], coords[i2][0], coords[i2][1]);
+
+    airplaneEl.style.transform = 'rotate(' + brg + 'deg)';
+    airplaneMarker.setPosition([lng, lat]);
+
+    // Gentle camera follow
+    if (progress < 0.85 && i % 8 === 0) {
+      map.setCenter([lng, lat]);
+      if (map.getZoom() < 4) map.setZoom(4);
+    }
+
+    if (progress < 1) {
+      airplaneAnimTimer = requestAnimationFrame(animateStep);
+    } else {
+      // Arrival
+      map.setZoomAndCenter(6, to);
+      setTimeout(function() {
+        if (airplaneMarker) { map.remove(airplaneMarker); airplaneMarker = null; }
+        if (glowLine) { map.remove(glowLine); }
+        // Keep flight line visible briefly
+        setTimeout(function() {
+          if (flightPolyline === glowLine) { map.remove(flightPolyline); flightPolyline = null; }
+        }, 1500);
+      }, 800);
+    }
+  }
+
+  airplaneAnimTimer = requestAnimationFrame(animateStep);
+
+  // Distance
+  var dist = Math.round(haversineDist(from[0], from[1], to[0], to[1]));
+  $('#trajectoryBar').classList.add('visible');
+  $('#trajectoryBar').innerHTML = '✈️ <strong>' + fromTravel.city + '</strong> → <strong>' + toTravel.city + '</strong> · 约 ' + dist + 'km';
+  setTimeout(function() { $('#trajectoryBar').classList.remove('visible'); }, 5000);
+
+  showToast('✈️ ' + fromTravel.city + ' → ' + toTravel.city + ' · 约 ' + dist + 'km');
+}
+
+function clearFlightPath() {
+  if (airplaneAnimTimer) { cancelAnimationFrame(airplaneAnimTimer); airplaneAnimTimer = null; }
+  if (airplaneMarker) { map.remove(airplaneMarker); airplaneMarker = null; }
+  if (flightPolyline) { map.remove(flightPolyline); flightPolyline = null; }
+  $('#trajectoryBar').classList.remove('visible');
+  trajectoryFirstTravel = null;
+  // Remove all glow lines too
+  travelMarkers.forEach(function(m) { if (m.element) m.element.classList.remove('trajectory-selected'); });
+}
+
+// ==================== MODE SWITCHING ====================
+function setGlobeMode(mode) {
+  currentMode = mode;
+  $$('#globeModeBar .globe-mode-btn').forEach(function(b) { b.classList.toggle('active', b.dataset.mode === mode); });
+  var hint = $('#globeHint');
+  var container = $('#globe-container');
+
+  if (mode !== 'trajectory') {
+    clearFlightPath();
+    travelMarkers.forEach(function(m) { if (m.element) m.element.classList.remove('trajectory-selected'); });
+  }
+
+  switch (mode) {
+    case 'view':
+      hint.textContent = '🖱 拖拽平移 | 滚轮缩放 | Ctrl+拖拽旋转/倾斜 | 点击标记查看详情';
+      if (container) container.style.cursor = '';
+      break;
+    case 'add':
+      hint.textContent = '🎯 点击地图任意位置来添加旅行目的地';
+      if (container) container.style.cursor = 'crosshair';
+      break;
+    case 'trajectory':
+      hint.textContent = '✈️ 点击一个目的地标记来出发！飞机将沿航线飞行';
+      if (container) container.style.cursor = '';
+      break;
+  }
+}
+
+$$('#globeModeBar .globe-mode-btn').forEach(function(btn) {
+  btn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    setGlobeMode(btn.dataset.mode);
+  });
+});
+
+// ==================== GPS GEOLOCATION ====================
+$('#globeLocateBtn').addEventListener('click', function() {
+  if (!map) return;
+  var btn = this;
+  btn.classList.add('locating');
+  btn.textContent = '⏳';
+
+  if (!navigator.geolocation) {
+    showToast('⚠️ 你的浏览器不支持地理定位');
+    btn.classList.remove('locating');
+    btn.textContent = '📍';
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    function(position) {
+      var lat = position.coords.latitude;
+      var lng = position.coords.longitude;
+      userLocationLngLat = [lng, lat];
+      btn.classList.remove('locating');
+      btn.classList.add('my-location');
+      btn.textContent = '📍';
+      btn.title = '已定位！点击重新定位';
+
+      // Remove old user marker
+      if (userLocationMarker) map.remove(userLocationMarker);
+
+      // Add user location marker
+      var userEl = document.createElement('div');
+      userEl.className = 'user-location-dot';
+      userEl.title = '我的位置 (' + lat.toFixed(4) + ', ' + lng.toFixed(4) + ')';
+      var um = new AMap.Marker({
+        position: [lng, lat],
+        content: userEl,
+        anchor: 'center',
+        zIndex: 500
+      });
+      map.add(um);
+      userLocationMarker = um;
+
+      // Add a label
+      var labelEl = document.createElement('div');
+      labelEl.style.cssText = 'color:#fff;font-size:11px;font-weight:600;background:rgba(54,207,201,.85);padding:2px 8px;border-radius:10px;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.3)';
+      labelEl.textContent = '📍 我在这里';
+      var labelMarker = new AMap.Marker({
+        position: [lng, lat],
+        content: labelEl,
+        anchor: 'bottom-center',
+        offset: new AMap.Pixel(0, -28),
+        zIndex: 499
+      });
+      map.add(labelMarker);
+      // Attach to user marker for joint removal
+      userLocationMarker._label = labelMarker;
+
+      // Fly to user location at district-level zoom
+      map.setZoomAndCenter(14, [lng, lat]);
+
+      // Show a toast with option to add
+      showToast('📍 已定位！点击"添加目的地"可将此处加入旅行足迹');
+
+      // Auto-switch to add mode and pre-fill the destination
+      setTimeout(function() {
+        setGlobeMode('add');
+        openAddDestinationModal(lng, lat);
+      }, 600);
+    },
+    function(err) {
+      btn.classList.remove('locating');
+      btn.textContent = '📍';
+      var msg = '定位失败: ';
+      switch(err.code) {
+        case err.PERMISSION_DENIED: msg += '请允许浏览器获取位置权限'; break;
+        case err.POSITION_UNAVAILABLE: msg += '无法获取位置信息'; break;
+        case err.TIMEOUT: msg += '定位超时，请重试'; break;
+        default: msg += err.message;
+      }
+      showToast('⚠️ ' + msg);
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+  );
+});
+
+// ==================== TRAJECTORY HANDLER ====================
+function handleTrajectoryClick(travel) {
+  if (!trajectoryFirstTravel) {
+    trajectoryFirstTravel = travel;
+    highlightTrajectoryMarker(travel, true);
+    $('#trajectoryBar').classList.add('visible');
+    $('#trajectoryBar').innerHTML = '🟠 起点: <strong>' + travel.city + '</strong> — 请点击目的地';
+    showToast('📍 起点: ' + travel.city + ' — 请选择目的地');
+  } else if (trajectoryFirstTravel.id === travel.id) {
+    showToast('⚠️ 请选择不同的目的地');
+  } else {
+    highlightTrajectoryMarker(trajectoryFirstTravel, false);
+    flyAirplane(trajectoryFirstTravel, travel);
+    trajectoryFirstTravel = null;
+  }
+}
+
+// ==================== GLOBE FILTER BUTTONS ====================
+$$('#globeFilters .globe-filter-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    $$('#globeFilters .globe-filter-btn').forEach(function(b) { b.classList.remove('active'); });
+    this.classList.add('active');
+    refreshMarkers(this.dataset.filter);
+  });
+});
+
+// ==================== TRAVEL ADVICE ENGINE ====================
+var DESTINATION_TIPS = {
+  '日本': {
+    food: ['🍣 必尝: 寿司、拉面、天妇罗、和牛烤肉', '🦐 推荐去筑地/丰洲市场品尝新鲜海鲜', '🍙 便利店美食不容错过: 饭团、关东煮、炸鸡', '🍜 一兰拉面、一风堂等连锁拉面店品质稳定'],
+    scenic: ['🗻 富士山: 最佳观赏季节 7-8月，可登山', '⛩ 京都: 金阁寺、伏见稻荷大社、岚山竹林', '🏙 东京: 浅草寺、涩谷十字路口、东京塔', '🦌 奈良公园: 与梅花鹿亲密接触'],
+    shopping: ['💻 秋叶原: 电子产品与动漫天堂', '🛍 银座/表参道: 高端购物区', '💊 药妆店: 松本清、大国药妆、唐吉诃德', '🎌 浅草仲见世通: 传统工艺品和纪念品'],
+    transport: ['🚄 推荐购买 JR Pass 全国通票 (需出发前购买)', '🚇 地铁/电车网络发达，Suica卡通用', '🚕 出租车较贵(起步约¥500)，建议公共交通', '✈️ 成田/羽田机场均有快线直达市区'],
+    culture: ['👟 进入寺庙和部分餐厅需脱鞋', '🤫 公共场所保持安静，手机调静音', '💴 小费文化不存在，不必额外付费', '🗑 街头垃圾桶极少，垃圾随身带走'],
+    safety: ['🛡 治安极好，全球最安全国家之一', '🏥 地震多发，入住后了解应急避难所', '📞 紧急电话: 警察110 救护车119'],
+    visa: '中国公民需提前办理旅游签证，约需5-7个工作日'
+  },
+  '法国': {
+    food: ['🥐 必尝: 可颂、法棍、鹅肝、马卡龙、蜗牛', '🍰 巴黎 Ladurée 和 Pierre Hermé 甜品店', '🍷 波尔多和勃艮第葡萄酒产区值得一游', '🧀 法国奶酪品种超过300种，每种都值得尝试'],
+    scenic: ['🗼 埃菲尔铁塔、卢浮宫、凡尔赛宫', '🌿 普罗旺斯薰衣草田 (6-8月最佳)', '🏖 尼斯蔚蓝海岸、圣米歇尔山', '🏰 卢瓦尔河谷城堡群'],
+    shopping: ['🛍 香榭丽舍大街和老佛爷百货', '🕰 古董市场: 圣图安跳蚤市场', '💄 法国药妆: 雅漾、理肤泉、薇姿', '👜 各大奢侈品牌旗舰店聚集地'],
+    transport: ['🚇 巴黎地铁(Metro/RER)方便快捷', '🚄 TGV高铁连接主要城市，3h巴黎→马赛', '🚗 租车需国际驾照+公证翻译', '🚌 城市间大巴(Eurolines/Flixbus)经济实惠'],
+    culture: ['🤝 见面礼: 贴面礼(la bise)，通常2-4次', '🗣 进入商店先说 Bonjour，离开说 Au revoir', '🍽 午餐时间(12-14h)餐厅可能休息', '👗 正式场合着装讲究，避免运动装扮'],
+    safety: ['⚠ 注意小偷和扒手，尤其在景点和地铁', '📱 保管好手机钱包，避免外露', '🚨 紧急电话: 警察17 救护车15'],
+    visa: '申根签证，需提前至少1个月申请，准备行程单+酒店预订单+保险'
+  },
+  '中国': {
+    food: ['🥟 地方美食极其丰富: 北京烤鸭、四川火锅、广式早茶', '🍜 每个城市都有独特小吃: 推荐大众点评搜索', '🦀 阳澄湖大闸蟹(9-11月)、盱眙小龙虾(夏季)', '☕ 新茶饮文化盛行: 喜茶、茶颜悦色等'],
+    scenic: ['🏯 故宫、长城、兵马俑: 必去三大世界遗产', '🏔 九寨沟、张家界、黄山: 自然风光绝美', '🏙 上海外滩、成都宽窄巷子、西安回民街', '🌸 春季赏花: 武汉樱花(3月)、婺源油菜花(3-4月)'],
+    shopping: ['🛒 淘宝/京东网购发达，实体店也可扫码支付', '📱 华强北: 电子产品集散地', '👜 免税店: 三亚海棠湾、上海浦东机场', '🎁 各地特产: 茶叶、丝绸、瓷器、中药'],
+    transport: ['🚄 高铁网络全球最发达，12306 App购票', '🚇 各大城市地铁覆盖广泛', '📱 滴滴出行打车，共享单车随处可见', '✈️ 国内航线密集，提前订票折扣大'],
+    culture: ['📱 移动支付(微信/支付宝)几乎覆盖所有场景', '🫖 茶文化深厚，各地茶馆体验不同', '🧧 春节(1-2月)是最大节日，交通住宿需提前预订', '🤝 商务场合名片双手递接'],
+    safety: ['🛡 治安整体良好，深夜出行也相对安全', '⚠ 旅游景点注意防骗(黑车、高价商品)', '📞 紧急电话: 警察110 救护车120 火警119'],
+    visa: '中国公民无需签证，携带身份证即可'
+  },
+  '泰国': {
+    food: ['🍜 必尝: 冬阴功汤、泰式炒河粉(Pad Thai)、芒果糯米饭', '🦐 街头小吃丰富: 烤肉串、香蕉煎饼、青木瓜沙拉', '🍹 水果丰富: 榴莲、山竹、芒果、红毛丹', '🌶 泰式咖喱(绿/红/黄)各具特色'],
+    scenic: ['🏯 曼谷: 大皇宫、卧佛寺、水上市场', '🏖 普吉岛、苏梅岛: 海滩度假胜地', '🏛 清迈: 古城寺庙、夜间动物园', '🏝 皮皮岛、甲米: 浮潜和攀岩天堂'],
+    shopping: ['🛍 曼谷暹罗商圈、Terminal 21', '🎭 清迈夜市: 手工艺品和当地特产', '💎 泰国丝绸、宝石、银饰值得购买', '🏪 7-11便利店遍布，价格便宜'],
+    transport: ['🚕 曼谷交通拥堵严重，推荐BTS轻轨+地铁', '🛺 突突车(Tuk-tuk)是特色体验，需砍价', '✈️ 国内航空(AirAsia/Thai Lion)便宜方便', '🚌 长途大巴连接主要旅游城市'],
+    culture: ['🙏 见面礼: 双手合十(Wai)，不握手', '🏛 进入寺庙需脱鞋，衣着遮盖肩膀和膝盖', '👑 尊重王室，不可议论或诋毁', '🧘 佛教国家，公共场所举止端庄'],
+    safety: ['⚠ 注意扒窃和旅游诈骗', '🚫 远离毒品，泰国法律极其严厉', '🦟 热带地区注意防蚊(登革热)', '📞 旅游警察: 1155'],
+    visa: '中国公民落地签或免签(视政策变化)，建议提前确认'
+  },
+  '美国': {
+    food: ['🍔 美式汉堡、BBQ烤肉、纽约披萨', '🌮 墨西哥菜(Taco/Burrito)随处可见', '🍩 甜甜圈、芝士蛋糕、苹果派: 经典甜品', '☕ 咖啡文化: 星巴克发源地，精品咖啡店众多'],
+    scenic: ['🗽 纽约: 自由女神、时代广场、中央公园', '🌉 旧金山: 金门大桥、渔人码头', '🏜 大峡谷、黄石国家公园: 自然奇观', '🎢 奥兰多迪士尼世界、洛杉矶环球影城'],
+    shopping: ['🛍 奥特莱斯(Outlets): 品牌折扣购物天堂', '💻 黑色星期五(11月底)折扣最大', '🏬 大型购物中心(Mall)体验美式消费', '👜 各州税率不同，免税州购物更划算'],
+    transport: ['🚗 租车自驾最方便，租车公司:Hertz/Avis/Enterprise', '✈️ 国内航班发达，但行李通常另收费', '🚇 仅纽约/芝加哥等大城市地铁发达', '🚕 Uber/Lyft打车覆盖广泛'],
+    culture: ['💵 小费文化: 餐厅15-20%，酒店每次$2-5', '🤝 个人空间意识强，排队保持距离', '🗣 陌生人之间习惯微笑打招呼(Small talk)', '🍔 餐厅免费续杯(软饮)，分量通常很大'],
+    safety: ['⚠ 部分城市街区不安全，提前了解当地治安', '🚨 紧急电话: 911(警察/救护/火警统一)', '🆔 随身携带护照复印件，避免原件丢失', '🏥 医疗极其昂贵，务必购买旅行保险'],
+    visa: '需办理B1/B2签证，面试预约可能排队数月，请提前准备'
+  },
+  '英国': {
+    food: ['🍳 英式早餐: 培根、香肠、焗豆、煎蛋、吐司', '🍟 炸鱼薯条(Fish & Chips)是国民美食', '☕ 下午茶文化: 司康饼+浓缩奶油+果酱', '🍺 英式酒吧(Pub)文化，品尝本地艾尔啤酒'],
+    scenic: ['🏰 伦敦: 大本钟、白金汉宫、伦敦塔桥', '🎓 牛津、剑桥大学城', '🏴󠁧󠁢󠁳󠁣󠁴󠁿 苏格兰高地、爱丁堡城堡', '🗿 巨石阵(Stonehenge)、巴斯罗马浴场'],
+    shopping: ['🛍 牛津街、摄政街: 主要购物区', '🎩 萨维尔街(Savile Row): 定制西装', '🛒 哈罗德百货(Harrods)、Selfridges', '🎁 英式茶叶、威士忌、黄油饼干为特色手信'],
+    transport: ['🚇 伦敦地铁(Tube)最古老也最方便，买Oyster卡', '🚂 火车网络覆盖全国，提前订票便宜', '🚌 红色双层巴士是伦敦标志', '🚗 靠左行驶！租车需适应右舵驾驶'],
+    culture: ['🤝 排队文化极强，插队会被严厉指责', '🗣 英式礼貌: Sorry/Please/Thank you 不离口', '🍺 酒吧是社交中心，轮流请酒(round)是习俗', '☔ 天气多变，随身带伞，聊天可从天气开始'],
+    safety: ['🛡 治安整体良好', '⚠ 注意伦敦景点附近扒手', '📞 紧急电话: 999'],
+    visa: '需办理英国签证(非申根)，提前至少1个月申请'
+  },
+  '韩国': {
+    food: ['🥩 韩式烤肉(Samgyeopsal)、韩国炸鸡配啤酒', '🥘 部队锅、石锅拌饭、参鸡汤', '🌭 街头小吃: 炒年糕(Tteokbokki)、鱼糕串、鲫鱼饼', '🥬 泡菜(Kimchi)是每餐必备'],
+    scenic: ['🏯 首尔: 景福宫、南山塔、明洞', '🏝 济州岛: 火山和熔岩洞穴世界遗产', '🎎 北村韩屋村、仁寺洞传统街区', '🌸 春季樱花(3-4月)和秋季红叶(10-11月)最美'],
+    shopping: ['💄 明洞: 化妆品天堂，赠品超多', '🛍 东大门: 夜间批发市场，通宵营业', '👗 林荫道(Garosu-gil): 独立设计师品牌', '🎁 韩服、高丽人参、韩国海苔为特色手信'],
+    transport: ['🚇 首尔地铁覆盖广泛，T-money交通卡通用', '🚌 城市间大巴便宜方便', '🚕 出租车分普通和优质，用Kakao T App叫车', '✈️ 济州岛需乘机或渡轮前往'],
+    culture: ['🙇 鞠躬是最常见问候方式', '👟 进入韩屋和部分餐厅需脱鞋', '📱 韩国WiFi覆盖极好，但公共场所保持安静', '🍺 饮酒文化: 长辈倒酒时双手接杯'],
+    safety: ['🛡 治安极好，深夜出行也安全', '📞 紧急电话: 警察112 救护车119', '⚠️ 注意沙尘暴预警(春季)'],
+    visa: '济州岛免签，本土需签证(视最新政策)'
+  },
+  '意大利': {
+    food: ['🍕 那不勒斯披萨、意式烩饭(Risotto)', '🍝 各地区意面特色不同，博洛尼亚肉酱面最著名', '🍦 意式冰淇淋(Gelato)每天必吃', '☕ Espresso文化: 站着喝只需1€'],
+    scenic: ['🏛 罗马: 斗兽场、梵蒂冈、许愿池', '🎭 威尼斯: 水城贡多拉、圣马可广场', '🎨 佛罗伦萨: 文艺复兴发源地，乌菲兹美术馆', '🏔 多洛米蒂山脉: 阿尔卑斯最美段'],
+    shopping: ['👗 米兰: 时尚之都，四角区奢侈品街', '💍 佛罗伦萨: 皮革制品和金饰', '🎭 威尼斯: 穆拉诺玻璃和面具', '🛒 各地周末跳蚤市场淘古董'],
+    transport: ['🚂 高铁(Frecciarossa)连接主要城市', '🚇 罗马/米兰地铁有限，多靠步行', '🚌 小城镇公交班次少，提前查时刻表', '🚗 许多古城ZTL限行区，自驾需注意'],
+    culture: ['☕ 早餐只喝咖啡+甜点，Cappuccino只在上午喝', '🍝 正餐晚(13:30-15:00午餐，20:00后晚餐)', '🤌 手势丰富是意大利特色交流方式', '👗 参观教堂需遮盖肩膀和膝盖'],
+    safety: ['⚠ 旅游城市小偷多，注意挎包安全', '🚫 不要买街头"免费"手链/玫瑰', '📞 紧急电话: 警察112'],
+    visa: '申根签证，提前1个月申请'
+  },
+  '澳大利亚': {
+    food: ['🥩 澳式BBQ、肉派(Meat Pie)', '☕ 墨尔本咖啡文化极好，Flat White必尝', '🦘 袋鼠肉、鳄鱼肉可以尝试(特色野味)', '🍷 巴罗莎谷等葡萄酒产区'],
+    scenic: ['🏖 大堡礁: 浮潜/潜水天堂', '🦘 悉尼歌剧院、海港大桥', '🏜 乌鲁鲁(艾尔斯岩): 世界最大单体岩石', '🐨 抱考拉、喂袋鼠: 各大野生动物园'],
+    shopping: ['💊 保健品: Swisse/Blackmores 澳洲必买', '🐑 UGG雪地靴、羊毛制品', '💎 澳宝(Opal)是澳洲国石', '🛍 周末市集: 悉尼岩石区、墨尔本维多利亚市场'],
+    transport: ['✈️ 主要城市间需乘机，距离较远', '🚗 自驾游是探索澳洲的最佳方式', '🚌 城市间灰狗巴士(Greyhound)经济实惠', '🚇 悉尼/墨尔本市区有轨电车/地铁'],
+    culture: ['🏖 热爱户外: 冲浪、烧烤、沙滩文化', '👕 穿着休闲，除正式场合外很随意', '☀ 紫外线极强，注意防晒(SPF50+)', '🤝 平等意识强，直呼名字即可'],
+    safety: ['🦈 注意海滩安全标识，在旗帜间游泳', '🐍 野外注意蛇/蜘蛛，穿封闭鞋', '☀ 澳大利亚有最强紫外线，防晒必做', '📞 紧急电话: 000'],
+    visa: '需办理电子签证(ETA)，在线申请方便快捷'
+  },
+  '_asia': { food: ['🍜 亚洲美食丰富，推荐尝试当地街头小吃', '🦐 海鲜和热带水果品质优良', '🌶 东南亚菜系偏辣，中、日、韩各有特色'], scenic: ['🏯 丰富的文化遗产和历史古迹', '🌴 热带海滩和岛屿度假村众多'], shopping: ['🛍 夜市和传统市场淘手工艺品', '💻 电子产品价格有竞争力'], transport: ['🚇 主要城市公共交通较为完善', '🛺 短途可尝试当地特色交通工具(突突车等)'], culture: ['🙏 尊重当地宗教信仰和习俗', '👗 参观宗教场所需着装得体'], safety: ['⚠ 注意饮食卫生，避免生水和路边摊', '🦟 部分地区注意防蚊(登革热/疟疾)'], visa: '请提前确认签证要求，中国护照多为提前办理' },
+  '_europe': { food: ['🍷 各地美食文化丰富，搭配本地葡萄酒', '☕ 咖啡馆文化深厚，享受悠闲时光'], scenic: ['🏰 历史建筑和博物馆密度全球最高', '🏔 阿尔卑斯山脉横跨多国'], shopping: ['🛍 奢侈品和时尚品牌价格有优势', '💎 古董市场和手工艺品值得逛'], transport: ['🚂 铁路网络发达，Eurail通票可跨国使用', '✈️ 廉价航空(Ryanair/EasyJet)连接各城'], culture: ['🤝 各国文化差异大，尊重当地习俗', '💶 大部分国家使用欧元'], safety: ['⚠ 旅游城市注意防小偷和诈骗', '🏥 购买申根旅行保险是签证要求'], visa: '申根区统一签证，非申根国(英国/爱尔兰)单独申请' },
+  '_america': { food: ['🍔 美式快餐文化盛行，但也有高端餐饮', '🌮 拉美菜系(墨西哥/秘鲁)值得尝试'], scenic: ['🏜 自然景观壮丽: 大峡谷、尼亚加拉瀑布', '🏙 超级大都市和多元文化'], shopping: ['🛍 奥特莱斯购物是必做体验', '👜 品牌价格通常比国内便宜'], transport: ['🚗 自驾是最好方式，租车业发达', '✈️ 长途必须乘机，提前订票'], culture: ['💵 小费文化重要: 15-20%是默认', '🤝 个人空间意识强'], safety: ['⚠ 部分城市街区需避开', '🏥 医疗极贵，必买旅行保险'], visa: '美签需面试，加拿大/巴西等各有要求' },
+  '_oceania': { food: ['☕ 咖啡文化极好，早午餐(Brunch)盛行', '🥩 海鲜和牛羊肉品质极佳'], scenic: ['🏖 海滩和自然风光世界级', '🐨 独特野生动物体验'], shopping: ['💊 保健品和羊毛制品值得购买'], transport: ['🚗 自驾是最佳探索方式', '✈️ 主要城市间需乘机'], culture: ['🏖 户外生活方式为主', '☀ 防晒极其重要'], safety: ['🦈 海滩注意安全', '🐍 野外注意野生动物'], visa: '澳大利亚ETA电子签，新西兰需另申请' },
+  '_africa': { food: ['🍖 烤肉(Braai)和炖菜是主要饮食', '☕ 北非薄荷茶和咖啡文化'], scenic: ['🦁 野生动物国家公园(Safari)', '🏜 撒哈拉沙漠和金字塔'], shopping: ['🎨 木雕、串珠等手工艺品丰富', '💎 钻石和坦桑石产地'], transport: ['✈️ 主要靠飞机和越野车', '🚗 部分国家可自驾Safari'], culture: ['🌍 文化多样性极高', '👗 尊重当地部落和宗教传统'], safety: ['⚠ 注意疟疾和黄热病疫苗', '📞 了解当地安全局势'], visa: '各国签证要求不同，提前逐一确认' }
+};
+
+// Get month name in Chinese
+function getMonthName(dateStr) { var m = new Date(dateStr).getMonth(); return ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'][m]; }
+
+// Generate seasonal advice based on month and region
+function getSeasonalAdvice(month, region) {
+  var tips = [];
+  var m = parseInt(month) || 6;
+  switch(region) {
+    case 'asia':
+      if (m >= 3 && m <= 5) tips = ['🌸 春季是亚洲旅游黄金季，气候宜人', '🎒 建议提前预订酒店，旺季价格较高'];
+      else if (m >= 6 && m <= 8) tips = ['☀ 夏季炎热潮湿，注意防暑降温', '🌧 东南亚正值雨季，务必携带雨具', '🦟 蚊虫活跃，使用防蚊喷雾'];
+      else if (m >= 9 && m <= 11) tips = ['🍂 秋季天高气爽，是最佳旅游季节', '🎒 国庆期间中国游客众多，提前规划'];
+      else tips = ['❄ 冬季南北温差大，北方注意保暖', '🎿 日本/韩国可滑雪，东南亚温暖避寒'];
+      break;
+    case 'europe':
+      if (m >= 3 && m <= 5) tips = ['🌸 春季回暖，游客较少，酒店价格适中', '🧥 早晚温差大，需带外套'];
+      else if (m >= 6 && m <= 8) tips = ['☀ 夏季旅游旺季，景点人多排队', '🌙 日照长(22点才天黑)，充分利用白天', '🏖 南欧炎热(35°C+)，北欧凉爽舒适'];
+      else if (m >= 9 && m <= 11) tips = ['🍂 秋季色彩最美，适合摄影', '🌧 西欧多雨，英国/爱尔兰必带雨衣'];
+      else tips = ['❄ 冬季寒冷，但圣诞市集(11-12月)值得体验', '🎿 阿尔卑斯山滑雪季(12-3月)', '🧥 北欧极寒(-20°C)，南欧温和'];
+      break;
+    case 'america':
+      if (m >= 6 && m <= 8) tips = ['☀ 夏季是旅游旺季，国家公园最佳季节', '🎒 提前预订住宿和租车'];
+      else if (m >= 12 || m <= 2) tips = ['❄ 北部严寒(纽约/芝加哥)，南部温暖(佛州/加州)', '🎿 科罗拉多/犹他州滑雪季'];
+      else tips = ['🍂 春秋季气候宜人，适合城市游'];
+      break;
+    case 'oceania':
+      if (m >= 12 || m <= 2) tips = ['☀ 南半球夏季，最佳旅游季节', '🎄 圣诞+新年是旺季，提前预订一切', '🏖 海滩度假完美时机'];
+      else if (m >= 6 && m <= 8) tips = ['❄ 南半球冬季，南部较冷', '⛷ 澳大利亚/新西兰可滑雪(6-9月)'];
+      else tips = ['🍂 春秋季温和，适宜旅行'];
+      break;
+    case 'africa':
+      if (m >= 6 && m <= 10) tips = ['🦁 东非动物大迁徙(7-9月最佳)', '☀ 南非冬季(干季)，适合Safari'];
+      else tips = ['☀ 北非炎热，南非温和', '🦟 雨季疟疾风险增加，做好预防'];
+      break;
+    default:
+      tips = ['🌤 提前查看目的地天气预报', '🧳 根据季节准备合适的衣物'];
+  }
+  return tips;
+}
+
+// Generate smart tips based on weather data
+function generateWeatherAdvice(weatherData, country, region) {
+  var tips = [];
+  if (!weatherData || !weatherData.daily) return tips;
+  var temps = weatherData.daily.temperature_2m_max || [];
+  var mins = weatherData.daily.temperature_2m_min || [];
+  var rains = weatherData.daily.precipitation_probability_max || [];
+  var wind = weatherData.daily.windspeed_10m_max || [];
+  if (temps.length === 0) return tips;
+
+  var avgMax = temps.reduce(function(a,b){return a+b;},0)/temps.length;
+  var avgMin = mins.reduce(function(a,b){return a+b;},0)/mins.length;
+  var maxRain = Math.max.apply(null, rains);
+  var maxWind = Math.max.apply(null, wind);
+
+  var badge = 'good', badgeText = '适宜出行';
+  if (maxRain > 60) { badge = 'warn'; badgeText = '多雨注意'; }
+  if (avgMax > 38) { badge = 'warn'; badgeText = '高温预警'; }
+  if (avgMin < -5) { badge = 'warn'; badgeText = '极寒注意'; }
+
+  tips.push('__BADGE_' + badge + '_' + badgeText);
+  tips.push('🌡 体感温度: ' + Math.round(avgMin) + '°C ~ ' + Math.round(avgMax) + '°C');
+
+  if (avgMin < 5) tips.push('🧥 气温低，必带: 羽绒服、保暖内衣、手套围巾');
+  else if (avgMin < 12) tips.push('🧥 偏凉，建议带: 夹克/风衣、薄毛衣');
+  if (avgMax > 32) tips.push('☀ 天气炎热，必带: 防晒霜(SPF50+)、遮阳帽、墨镜、水壶');
+  if (maxRain > 70) tips.push('🌧 降雨概率很高！必带: 雨衣/防水外套、防水鞋、折叠伞');
+  else if (maxRain > 35) tips.push('🌂 偶有降雨，建议: 随身折叠伞、防水手机套');
+  if (maxWind > 35) tips.push('💨 风力较强，注意: 防风外套，避免海滩/山顶活动');
+
+  // Country-specific weather tips
+  if (country === '日本' && (new Date().getMonth() >= 2 && new Date().getMonth() <= 4))
+    tips.push('🌸 樱花季！建议关注樱花前线预报，公园赏花需早到占位');
+  if (country === '泰国' && (new Date().getMonth() >= 5 && new Date().getMonth() <= 10))
+    tips.push('🌧 泰国雨季，但通常是阵雨，不影响出行，游客反而少');
+  if (country === '英国') tips.push('☔ 英国天气多变，"一天四季"，任何时候都带伞和薄外套');
+  if (country === '澳大利亚' && (new Date().getMonth() >= 11 || new Date().getMonth() <= 1))
+    tips.push('🎄 澳洲夏季(12-2月)，圣诞节在海滩过！防晒必备，SPF50+');
+
+  return tips;
+}
+
+// Find relevant user notes
+function findRelevantNotes(country, region) {
+  var relevant = [];
+  appData.travels.forEach(function(t) {
+    t.notes.forEach(function(n) {
+      if (n.isPublic && (n.tags.some(function(tag) {
+        return tag.indexOf(country) !== -1 || tag.indexOf(region) !== -1;
+      }) || t.country === country)) {
+        relevant.push({ title: n.title, id: n.id, travelId: t.id, city: t.city });
+      }
+    });
+  });
+  return relevant.slice(0, 3);
+}
+
+// Main advice generation
+function generateDestinationAdvice() {
+  var city = $('#addDestCity').value.trim();
+  var country = $('#addDestCountry').value.trim();
+  var region = $('#addDestRegion').value;
+  var dateStr = $('#addDestDate').value;
+  var lat = parseFloat($('#addDestLat').value) || 0;
+  var lng = parseFloat($('#addDestLng').value) || 0;
+
+  if (!city && !country) {
+    $('#adviceContainer').style.display = 'none';
+    return;
+  }
+
+  $('#adviceContainer').style.display = 'block';
+  $('#advicePanelBody').innerHTML = '<div class="advice-loading" id="adviceLoading">✨ AI 正在分析 ' + (country || city) + ' 的旅行建议...</div>';
+  $('#adviceTabs').innerHTML = '';
+
+  // 1. Get country-specific tips
+  var countryTips = DESTINATION_TIPS[country] || DESTINATION_TIPS['_' + region] || DESTINATION_TIPS['_asia'];
+  // Merge with generic country tips if available
+  var genericTips = DESTINATION_TIPS['_' + region];
+  var sources = [countryTips];
+  if (genericTips && countryTips !== genericTips) sources.push(genericTips);
+
+  // 2. Get seasonal advice
+  var month = (dateStr || new Date().toISOString().slice(0,10)).slice(5,7);
+  var seasonTips = getSeasonalAdvice(month, region);
+
+  // 3. Get relevant user notes
+  var relatedNotes = findRelevantNotes(country, region);
+
+  // 4. Build category tabs
+  var categories = [
+    { key: 'food', icon: '🍜', label: '美食' },
+    { key: 'scenic', icon: '🏞', label: '景点' },
+    { key: 'shopping', icon: '🛍', label: '购物' },
+    { key: 'transport', icon: '🚌', label: '交通' },
+    { key: 'culture', icon: '🎎', label: '文化' },
+    { key: 'safety', icon: '🛡', label: '安全' },
+    { key: 'seasonal', icon: '📅', label: '季节' },
+    { key: 'weather', icon: '🌤', label: '天气' },
+    { key: 'visa', icon: '🛂', label: '签证' }
+  ];
+
+  // Render tabs
+  var tabsHtml = '';
+  categories.forEach(function(cat, idx) {
+    tabsHtml += '<button class="advice-tab' + (idx === 0 ? ' active' : '') + '" data-tab="' + cat.key + '">' + cat.icon + ' ' + cat.label + '</button>';
+  });
+  $('#adviceTabs').innerHTML = tabsHtml;
+
+  // Render panel content
+  function renderSection(key, content) {
+    return '<div class="advice-section' + (key === 'food' ? ' active' : '') + '" data-section="' + key + '">' + content + '</div>';
+  }
+
+  var bodyHtml = '';
+
+  // Food
+  var foodTips = countryTips.food || genericTips.food || [];
+  bodyHtml += renderSection('food', '<h5>🍜 美食推荐</h5>' + foodTips.map(function(t){ return '<div class="advice-item"><span class="advice-icon">•</span><span>' + t + '</span></div>'; }).join(''));
+
+  // Scenic
+  var scenicTips = countryTips.scenic || genericTips.scenic || [];
+  bodyHtml += renderSection('scenic', '<h5>🏞 景点推荐</h5>' + scenicTips.map(function(t){ return '<div class="advice-item"><span class="advice-icon">•</span><span>' + t + '</span></div>'; }).join(''));
+
+  // Shopping
+  var shopTips = countryTips.shopping || genericTips.shopping || [];
+  bodyHtml += renderSection('shopping', '<h5>🛍 购物指南</h5>' + shopTips.map(function(t){ return '<div class="advice-item"><span class="advice-icon">•</span><span>' + t + '</span></div>'; }).join(''));
+
+  // Transport
+  var transpTips = countryTips.transport || genericTips.transport || [];
+  bodyHtml += renderSection('transport', '<h5>🚌 交通出行</h5>' + transpTips.map(function(t){ return '<div class="advice-item"><span class="advice-icon">•</span><span>' + t + '</span></div>'; }).join(''));
+
+  // Culture
+  var cultTips = countryTips.culture || genericTips.culture || [];
+  bodyHtml += renderSection('culture', '<h5>🎎 文化习俗</h5>' + cultTips.map(function(t){ return '<div class="advice-item"><span class="advice-icon">•</span><span>' + t + '</span></div>'; }).join(''));
+
+  // Safety
+  var safeTips = countryTips.safety || genericTips.safety || [];
+  bodyHtml += renderSection('safety', '<h5>🛡 安全须知</h5>' + safeTips.map(function(t){ return '<div class="advice-item"><span class="advice-icon">•</span><span>' + t + '</span></div>'; }).join(''));
+
+  // Seasonal
+  bodyHtml += renderSection('seasonal', '<h5>📅 ' + getMonthName(dateStr) + ' · 季节提示</h5>' + seasonTips.map(function(t){ return '<div class="advice-item"><span class="advice-icon">•</span><span>' + t + '</span></div>'; }).join(''));
+
+  // Weather (will be filled async)
+  bodyHtml += renderSection('weather', '<h5>🌤 天气预报 &amp; 穿搭建议</h5><div class="advice-loading" id="weatherAdviceContent">正在获取天气数据...</div>');
+
+  // Visa
+  var visaTip = countryTips.visa || (genericTips && genericTips.visa) || '请提前查询最新签证政策';
+  bodyHtml += renderSection('visa', '<h5>🛂 签证信息</h5><div class="advice-item"><span class="advice-icon">•</span><span>' + visaTip + '</span></div>');
+
+  $('#advicePanelBody').innerHTML = bodyHtml;
+
+  // Bind tab clicks
+  $$('#adviceTabs .advice-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      $$('#adviceTabs .advice-tab').forEach(function(t) { t.classList.remove('active'); });
+      this.classList.add('active');
+      $$('#advicePanelBody .advice-section').forEach(function(s) { s.classList.remove('active'); });
+      var section = $('#advicePanelBody').querySelector('[data-section="' + this.dataset.tab + '"]');
+      if (section) section.classList.add('active');
+    });
+  });
+
+  // Fetch weather async
+  if (lat && lng && lat !== 0 && lng !== 0) {
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lng + '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,windspeed_10m_max,weathercode&timezone=auto&forecast_days=7')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var wTips = generateWeatherAdvice(data, country, region);
+        var weatherContent = document.getElementById('weatherAdviceContent');
+        if (weatherContent && wTips.length > 0) {
+          // Extract badge if exists
+          var badgeHtml = '';
+          var mainTips = wTips.filter(function(t) {
+            if (t.indexOf('__BADGE_') === 0) {
+              var parts = t.split('_');
+              badgeHtml = '<span class="advice-weather-badge ' + parts[1] + '">' + parts[2] + '</span>';
+              return false;
+            }
+            return true;
+          });
+          weatherContent.innerHTML = badgeHtml + mainTips.map(function(t){ return '<div class="advice-item"><span class="advice-icon">•</span><span>' + t + '</span></div>'; }).join('');
+        }
+      })
+      .catch(function() {
+        var wc = document.getElementById('weatherAdviceContent');
+        if (wc) wc.innerHTML = '<p style="color:var(--text-tertiary);font-size:.82rem">天气数据暂不可用</p>';
+      });
+  }
+}
+
+// Expose for input events
+window._onDestInput = function() {
+  clearTimeout(window._adviceTimer);
+  window._adviceTimer = setTimeout(generateDestinationAdvice, 600);
+};
+
+// ==================== ADD DESTINATION MODAL ====================
+function openAddDestinationModal(lng, lat) {
+  pendingDestLngLat = [lng, lat];
+  $('#addDestLat').value = lat.toFixed(4);
+  $('#addDestLng').value = lng.toFixed(4);
+  $('#addDestCity').value = '';
+  $('#addDestCountry').value = '';
+  $('#addDestDate').value = new Date().toISOString().slice(0,10);
+  $('#destPreview').style.display = 'flex';
+  $('#destPreviewName').textContent = '正在识别位置...';
+  $('#destPreviewCoords').textContent = lat.toFixed(4) + ', ' + lng.toFixed(4);
+  $('#addDestModal').classList.add('open');
+  // Reset advice panel
+  $('#adviceContainer').style.display = 'none';
+  $('#adviceTabs').innerHTML = '';
+  $('#advicePanelBody').innerHTML = '';
+
+  // Auto-guess region
+  if (lng > -30 && lng < 60 && lat > 25 && lat < 72) $('#addDestRegion').value = 'europe';
+  else if (lng > 55 && lng < 150 && lat > 10 && lat < 55) $('#addDestRegion').value = 'asia';
+  else if (lng < -30 && lng > -170 && lat > 10 && lat < 72) $('#addDestRegion').value = 'america';
+  else if (lng > 110 && lng < 180 && lat < 0) $('#addDestRegion').value = 'oceania';
+  else if (lng > -20 && lng < 55 && lat > -40 && lat < 40) $('#addDestRegion').value = 'africa';
+
+  // Try AMap reverse geocoding with district-level precision
+  if (typeof AMap !== 'undefined' && AMap.Geocoder) {
+    var geocoder = new AMap.Geocoder({ radius: 200, extensions: 'all', batch: false });
+    geocoder.getAddress([lng, lat], function(status, result) {
+      if (status === 'complete' && result.regeocode) {
+        var addr = result.regeocode.addressComponent;
+        // Full hierarchy: country > province > city > district > township > street > streetNumber
+        var province = addr.province || '';
+        var city = addr.city || addr.province || '';
+        var district = addr.district || '';
+        var township = addr.township || '';
+        var street = addr.street || '';
+        var streetNum = addr.streetNumber || '';
+        var country = addr.country || '';
+        var neighborhood = (addr.neighborhood && addr.neighborhood.name) || '';
+
+        // Build city name with district detail
+        var cityName = city;
+        if (district && district !== city) cityName = city + '·' + district;
+        if (city && city.length > 0) $('#addDestCity').value = cityName;
+
+        // Build full address for preview
+        var fullAddrParts = [];
+        if (country) fullAddrParts.push(country);
+        if (province && province !== city && province !== country) fullAddrParts.push(province);
+        if (city) fullAddrParts.push(city);
+        if (district && district !== city) fullAddrParts.push(district);
+        if (township && township !== district) fullAddrParts.push(township);
+        if (street) fullAddrParts.push(street + (streetNum || ''));
+        if (neighborhood) fullAddrParts.push(neighborhood);
+
+        if (country) {
+          $('#addDestCountry').value = country;
+          if (['中国','日本','韩国','泰国','新加坡','阿联酋','印度','马来西亚','越南','印度尼西亚'].indexOf(country) !== -1) $('#addDestRegion').value = 'asia';
+          else if (['法国','英国','意大利','德国','西班牙','葡萄牙','荷兰','瑞士','希腊'].indexOf(country) !== -1) $('#addDestRegion').value = 'europe';
+          else if (['美国','加拿大','墨西哥','巴西','阿根廷'].indexOf(country) !== -1) $('#addDestRegion').value = 'america';
+          else if (['澳大利亚','新西兰'].indexOf(country) !== -1) $('#addDestRegion').value = 'oceania';
+        }
+
+        // Show full address in preview
+        $('#destPreviewName').textContent = fullAddrParts.join(' · ') || cityName + ', ' + country || '未知位置';
+        // Show coordinates + zoom level info in secondary text
+        $('#destPreviewCoords').textContent = lat.toFixed(5) + ', ' + lng.toFixed(5) + '  |  精度: ' + (district ? '区县级' : township ? '街道级' : '城市级');
+
+        // Trigger advice after geocoding filled the fields
+        generateDestinationAdvice();
+      }
+    });
+  } else {
+    // Fallback: find nearest
+    var nearest = null, minDist = Infinity;
+    appData.travels.forEach(function(t) {
+      var d = Math.hypot(t.lat - lat, t.lng - lng);
+      if (d < minDist) { minDist = d; nearest = t; }
+    });
+    if (nearest && minDist < 20) {
+      $('#addDestCountry').value = nearest.country;
+      $('#addDestRegion').value = nearest.region;
+      $('#destPreviewName').textContent = '靠近 ' + nearest.city + ', ' + nearest.country;
+    } else {
+      $('#destPreviewName').textContent = '请手动输入城市和国家';
+    }
+  }
+  // Trigger advice even without geocoding (uses region at minimum)
+  setTimeout(function() { if (!$('#adviceContainer').style.display || $('#adviceContainer').style.display === 'none') generateDestinationAdvice(); }, 1500);
+}
+
+// ==================== LOCATE BUTTON INSIDE ADD DESTINATION MODAL ====================
+$('#locateInModal').addEventListener('click', function() {
+  var btn = this;
+  if (!navigator.geolocation) {
+    showToast('⚠️ 你的浏览器不支持地理定位');
+    return;
+  }
+  btn.textContent = '⏳ 正在定位...';
+  btn.disabled = true;
+  navigator.geolocation.getCurrentPosition(
+    function(position) {
+      var lat = position.coords.latitude;
+      var lng = position.coords.longitude;
+      btn.textContent = '📍 定位到我当前的位置';
+      btn.disabled = false;
+      // Fill coordinates
+      $('#addDestLat').value = lat.toFixed(4);
+      $('#addDestLng').value = lng.toFixed(4);
+      pendingDestLngLat = [lng, lat];
+      // Show preview
+      $('#destPreview').style.display = 'flex';
+      $('#destPreviewName').textContent = '正在识别位置...';
+      $('#destPreviewCoords').textContent = lat.toFixed(5) + ', ' + lng.toFixed(5);
+      $('#adviceContainer').style.display = 'none';
+      // Auto-guess region
+      if (lng > -30 && lng < 60 && lat > 25 && lat < 72) $('#addDestRegion').value = 'europe';
+      else if (lng > 55 && lng < 150 && lat > 10 && lat < 55) $('#addDestRegion').value = 'asia';
+      else if (lng < -30 && lng > -170 && lat > 10 && lat < 72) $('#addDestRegion').value = 'america';
+      else if (lng > 110 && lng < 180 && lat < 0) $('#addDestRegion').value = 'oceania';
+      else if (lng > -20 && lng < 55 && lat > -40 && lat < 40) $('#addDestRegion').value = 'africa';
+      // Reverse geocode
+      if (typeof AMap !== 'undefined' && AMap.Geocoder) {
+        var geocoder = new AMap.Geocoder({ radius: 200, extensions: 'all', batch: false });
+        geocoder.getAddress([lng, lat], function(status, result) {
+          if (status === 'complete' && result.regeocode) {
+            var addr = result.regeocode.addressComponent;
+            var province = addr.province || '';
+            var city = addr.city || addr.province || '';
+            var district = addr.district || '';
+            var township = addr.township || '';
+            var street = addr.street || '';
+            var streetNum = addr.streetNumber || '';
+            var country = addr.country || '';
+            var neighborhood = (addr.neighborhood && addr.neighborhood.name) || '';
+            var cityName = city;
+            if (district && district !== city) cityName = city + '·' + district;
+            if (city && city.length > 0) $('#addDestCity').value = cityName;
+            if (country) {
+              $('#addDestCountry').value = country;
+              if (['中国','日本','韩国','泰国','新加坡','阿联酋','印度','马来西亚','越南','印度尼西亚'].indexOf(country) !== -1) $('#addDestRegion').value = 'asia';
+              else if (['法国','英国','意大利','德国','西班牙','葡萄牙','荷兰','瑞士','希腊'].indexOf(country) !== -1) $('#addDestRegion').value = 'europe';
+              else if (['美国','加拿大','墨西哥','巴西','阿根廷'].indexOf(country) !== -1) $('#addDestRegion').value = 'america';
+              else if (['澳大利亚','新西兰'].indexOf(country) !== -1) $('#addDestRegion').value = 'oceania';
+            }
+            var fullAddrParts = [];
+            if (country) fullAddrParts.push(country);
+            if (province && province !== city && province !== country) fullAddrParts.push(province);
+            if (city) fullAddrParts.push(city);
+            if (district && district !== city) fullAddrParts.push(district);
+            if (township && township !== district) fullAddrParts.push(township);
+            if (street) fullAddrParts.push(street + (streetNum || ''));
+            if (neighborhood) fullAddrParts.push(neighborhood);
+            $('#destPreviewName').textContent = fullAddrParts.join(' · ') || cityName + ', ' + country || '未知位置';
+            $('#destPreviewCoords').textContent = lat.toFixed(5) + ', ' + lng.toFixed(5) + '  |  精度: ' + (district ? '区县级' : township ? '街道级' : '城市级');
+            generateDestinationAdvice();
+          }
+        });
+      }
+      // Also fly the map to user's location
+      if (map) {
+        map.setZoomAndCenter(14, [lng, lat]);
+        // Update user marker on globe
+        if (userLocationMarker) { map.remove(userLocationMarker); if (userLocationMarker._label) map.remove(userLocationMarker._label); }
+        var userEl = document.createElement('div');
+        userEl.className = 'user-location-dot';
+        var um = new AMap.Marker({ position: [lng, lat], content: userEl, anchor: 'center', zIndex: 500 });
+        map.add(um);
+        userLocationMarker = um;
+        var labelEl = document.createElement('div');
+        labelEl.style.cssText = 'color:#fff;font-size:11px;font-weight:600;background:rgba(54,207,201,.85);padding:2px 8px;border-radius:10px;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.3)';
+        labelEl.textContent = '📍 我在这里';
+        var labelMarker = new AMap.Marker({ position: [lng, lat], content: labelEl, anchor: 'bottom-center', offset: new AMap.Pixel(0, -28), zIndex: 499 });
+        map.add(labelMarker);
+        userLocationMarker._label = labelMarker;
+        userLocationLngLat = [lng, lat];
+      }
+      showToast('📍 已定位到你的当前位置！');
+    },
+    function(err) {
+      btn.textContent = '📍 定位到我当前的位置';
+      btn.disabled = false;
+      var msg = '定位失败: ';
+      switch(err.code) {
+        case err.PERMISSION_DENIED: msg += '请允许浏览器获取位置权限'; break;
+        case err.POSITION_UNAVAILABLE: msg += '无法获取位置信息'; break;
+        case err.TIMEOUT: msg += '定位超时，请重试'; break;
+        default: msg += err.message;
+      }
+      showToast('⚠️ ' + msg);
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+  );
+});
+
+$('#cancelAddDest').addEventListener('click', function() {
+  $('#addDestModal').classList.remove('open');
+  pendingDestLngLat = null;
+});
+
+$('#saveAddDest').addEventListener('click', function() {
+  var city = $('#addDestCity').value.trim();
+  var country = $('#addDestCountry').value.trim();
+  if (!city || !country) { showToast('请填写城市和国家'); return; }
+  if (!pendingDestLngLat) { showToast('请先在地图上点击选择位置'); return; }
+
+  var travel = {
+    id: genId(), city: city, country: country,
+    lat: parseFloat($('#addDestLat').value), lng: parseFloat($('#addDestLng').value),
+    visitDate: $('#addDestDate').value || new Date().toISOString().slice(0,10),
+    region: $('#addDestRegion').value,
+    year: new Date($('#addDestDate').value).getFullYear().toString(),
+    photos: [], moods: [], notes: []
+  };
+  appData.travels.push(travel);
+  saveData(appData);
+  addAllTravelMarkers();
+  updateMoodLocations();
+  renderGalleryFilters();
+  $('#addDestModal').classList.remove('open');
+  pendingDestLngLat = null;
+  map.setZoomAndCenter(6, [travel.lng, travel.lat]);
+  showToast('✨ ' + city + ', ' + country + ' 已添加到旅行足迹！');
+});
+
+// ==================== PHOTO GALLERY ====================
+var allPhotos = [];
+function collectAllPhotos() {
+  allPhotos.length = 0;
+  appData.travels.forEach(function(t) {
+    t.photos.forEach(function(p) { allPhotos.push({ title: p.title, date: p.date, device: p.device, description: p.description, url: p.url, id: p.id, travelId: t.id, city: t.city, country: t.country }); });
+  });
+}
+
+function renderPhotoGallery(filter) {
+  filter = filter || 'all';
+  collectAllPhotos();
+  var filtered = filter === 'all' ? allPhotos : allPhotos.filter(function(p) { return p.travelId === filter; });
+  var svgPlaceholder = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="220"><rect fill="%23e8ecf1" width="400" height="220"/><text x="200" y="115" text-anchor="middle" font-size="48" fill="%23869">📷</text></svg>');
+  $('#photoGrid').innerHTML = filtered.length === 0
+    ? '<p style="color:var(--text-tertiary);text-align:center;grid-column:1/-1;padding:2rem">还没有照片，上传你的旅行回忆吧 📸</p>'
+    : filtered.map(function(p) {
+        return '<div class="photo-card" onclick="window._openPhoto(\'' + p.travelId + '\',\'' + p.id + '\')">' +
+          '<img src="' + (p.url || 'data:image/svg+xml,' + svgPlaceholder) + '" alt="' + p.title + '" loading="lazy">' +
+          '<div class="photo-info"><div class="photo-title">' + p.title + '</div><div class="photo-meta">📍 ' + p.city + ', ' + p.country + ' · 📅 ' + p.date + ' · ' + p.device + '</div></div></div>';
+      }).join('');
+}
+
+function renderGalleryFilters() {
+  var cities = [];
+  appData.travels.forEach(function(t) { if (cities.indexOf(t.city) === -1) cities.push(t.city); });
+  var html = '<button class="gallery-filter active" data-filter="all">全部</button>';
+  cities.forEach(function(c) {
+    var t = appData.travels.find(function(tr) { return tr.city === c; });
+    html += '<button class="gallery-filter" data-filter="' + (t ? t.id : '') + '">' + c + '</button>';
+  });
+  $('#galleryFilters').innerHTML = html;
+  $$('#galleryFilters .gallery-filter').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      $$('#galleryFilters .gallery-filter').forEach(function(b) { b.classList.remove('active'); });
+      this.classList.add('active');
+      renderPhotoGallery(this.dataset.filter);
+    });
+  });
+}
+
+$('#uploadArea').addEventListener('click', function() { $('#photoUpload').click(); });
+$('#uploadArea').addEventListener('dragover', function(e) { e.preventDefault(); e.currentTarget.style.borderColor = 'var(--primary)'; });
+$('#uploadArea').addEventListener('dragleave', function(e) { e.currentTarget.style.borderColor = 'var(--border)'; });
+$('#uploadArea').addEventListener('drop', function(e) { e.preventDefault(); e.currentTarget.style.borderColor = 'var(--border)'; handlePhotoFiles(e.dataTransfer.files); });
+$('#photoUpload').addEventListener('change', function(e) { handlePhotoFiles(e.target.files); });
+
+function handlePhotoFiles(files) {
+  var travelId = window._pendingPhotoTravelId || (appData.travels.length > 0 ? appData.travels[0].id : null);
+  window._pendingPhotoTravelId = null;
+  if (!travelId) { showToast('请先添加旅行记录'); return; }
+  var travel = appData.travels.find(function(t) { return t.id === travelId; });
+  if (!travel) { showToast('未找到对应旅行记录'); return; }
+  Array.from(files).forEach(function(file) {
+    var reader = new FileReader();
+    reader.onload = function() {
+      travel.photos.push({
+        id: genId(), title: file.name.replace(/\.[^.]+$/, ''), date: new Date().toISOString().slice(0,10),
+        device: 'Uploaded', description: '', url: reader.result
+      });
+      saveData(appData); renderPhotoGallery(); renderGalleryFilters();
+      showToast('已上传到 ' + travel.city + ': ' + file.name);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// Lightbox
+var lbPhotos = [], lbIndex = 0;
+function showLightbox() {
+  var photo = lbPhotos[lbIndex];
+  if (!photo) return;
+  var svgPlaceholder = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect fill="%23333" width="800" height="500"/><text x="400" y="255" text-anchor="middle" font-size="72" fill="white">📷</text></svg>');
+  $('#lbImage').src = photo.url || 'data:image/svg+xml,' + svgPlaceholder;
+  $('#lbCaption').textContent = photo.title + ' — ' + photo.date;
+  $('#lightbox').classList.add('open');
+}
+window._openPhoto = function(travelId, photoId) {
+  var travel = appData.travels.find(function(t) { return t.id === travelId; });
+  if (!travel) return;
+  lbPhotos = travel.photos;
+  lbIndex = lbPhotos.findIndex(function(p) { return p.id === photoId; });
+  showLightbox();
+};
+$('#closeLightbox').addEventListener('click', function() { $('#lightbox').classList.remove('open'); });
+$('#lbPrev').addEventListener('click', function() { lbIndex = (lbIndex - 1 + lbPhotos.length) % lbPhotos.length; showLightbox(); });
+$('#lbNext').addEventListener('click', function() { lbIndex = (lbIndex + 1) % lbPhotos.length; showLightbox(); });
+document.addEventListener('keydown', function(e) {
+  if (!$('#lightbox').classList.contains('open')) return;
+  if (e.key === 'ArrowLeft') { lbIndex = (lbIndex - 1 + lbPhotos.length) % lbPhotos.length; showLightbox(); }
+  if (e.key === 'ArrowRight') { lbIndex = (lbIndex + 1) % lbPhotos.length; showLightbox(); }
+  if (e.key === 'Escape') $('#lightbox').classList.remove('open');
+});
+
+// ==================== MOOD JOURNAL ====================
+function renderMoodJournal(filterTag) {
+  filterTag = filterTag || '';
+  var allMoods = [];
+  appData.travels.forEach(function(t) { t.moods.forEach(function(m) { allMoods.push({ id: m.id, date: m.date, content: m.content, tags: m.tags, isPrivate: m.isPrivate, city: t.city, travelId: t.id }); }); });
+  allMoods.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+  var filtered = filterTag ? allMoods.filter(function(m) { return m.tags.some(function(tag) { return tag.indexOf(filterTag) !== -1; }); }) : allMoods;
+  $('#moodTimeline').innerHTML = filtered.length === 0
+    ? '<p style="color:var(--text-tertiary);text-align:center;padding:2rem">还没有心情记录，快来写下你的第一感受吧 ✨</p>'
+    : filtered.map(function(m) {
+        return '<div class="mood-entry"><div class="mood-header"><span class="mood-date">📅 ' + formatDate(m.date) + ' · 📍 ' + m.city + '</span><div class="mood-tags">' + m.tags.map(function(t) { return '<span class="mood-tag-item">' + t + '</span>'; }).join('') + '</div></div><div class="mood-content">' + m.content + '</div><div class="mood-visibility">' + (m.isPrivate ? '🔒 私密' : '🌐 公开') + '</div></div>';
+      }).join('');
+  var allTags = [];
+  allMoods.forEach(function(m) { m.tags.forEach(function(t) { if (allTags.indexOf(t) === -1) allTags.push(t); }); });
+  var tagHtml = '<button class="btn btn-sm ' + (filterTag === '' ? 'btn-primary' : 'btn-outline') + '" data-tag="">全部</button>';
+  allTags.forEach(function(t) { tagHtml += '<button class="btn btn-sm ' + (filterTag === t ? 'btn-primary' : 'btn-outline') + '" data-tag="' + t + '">' + t + '</button>'; });
+  $('#moodTagFilters').innerHTML = tagHtml;
+  $$('#moodTagFilters button').forEach(function(btn) { btn.addEventListener('click', function() { renderMoodJournal(btn.dataset.tag); }); });
+}
+
+function updateMoodLocations() {
+  $('#moodLocation').innerHTML = '<option value="">选择地点（可选）</option>' +
+    appData.travels.map(function(t) { return '<option value="' + t.id + '">' + t.city + ', ' + t.country + '</option>'; }).join('');
+}
+
+$('#saveMood').addEventListener('click', function() {
+  var content = $('#moodContent').value.trim();
+  if (!content) { showToast('请输入心情内容'); return; }
+  var mood = { id: genId(), date: new Date().toISOString().slice(0,10), content: content, tags: [$('#moodTag').value], isPrivate: $('#moodVisibility').value === 'private' };
+  var travelId = $('#moodLocation').value;
+  var travel = travelId ? appData.travels.find(function(t) { return t.id === travelId; }) : appData.travels[0];
+  if (!travel) { showToast('请先添加旅行记录'); return; }
+  travel.moods.push(mood);
+  saveData(appData); renderMoodJournal();
+  $('#moodContent').value = '';
+  showToast('心情已记录 💭');
+});
+
+// ==================== NEXT TRIP ====================
+function updateCountdown() {
+  var trip = appData.nextTrip;
+  if (!trip || !trip.startDate) { $('#countdown').innerHTML = ''; return; }
+  var diff = new Date(trip.startDate) - new Date();
+  if (diff <= 0) { $('#countdown').innerHTML = '<p style="font-size:1.5rem;font-weight:700">🎉 旅行已开始！</p>'; return; }
+  var days = Math.floor(diff / 86400000);
+  var hours = Math.floor((diff % 86400000) / 3600000);
+  var mins = Math.floor((diff % 3600000) / 60000);
+  var secs = Math.floor((diff % 60000) / 1000);
+  $('#countdown').innerHTML = '<div class="countdown-item"><div class="num">' + days + '</div><div class="label">天</div></div>' +
+    '<div class="countdown-item"><div class="num">' + ('0' + hours).slice(-2) + '</div><div class="label">时</div></div>' +
+    '<div class="countdown-item"><div class="num">' + ('0' + mins).slice(-2) + '</div><div class="label">分</div></div>' +
+    '<div class="countdown-item"><div class="num">' + ('0' + secs).slice(-2) + '</div><div class="label">秒</div></div>';
+}
+
+function renderNextTrip() {
+  var trip = appData.nextTrip;
+  if (!trip || !trip.destination) { $('#nextDestName').textContent = '设置你的下一次旅行'; return; }
+  $('#nextDestName').textContent = trip.destination;
+  $('#nextDestDetail').textContent = '📅 ' + (trip.startDate ? formatDate(trip.startDate) + ' 出发' : '') + ' · ' + (trip.duration || '?') + ' 天行程';
+  $('#expectationsList').innerHTML = (trip.expectations || []).map(function(e) { return '<li>✨ ' + e + '</li>'; }).join('');
+  updateCountdown();
+  if (trip.lat && trip.lng) fetchNextTripWeather(trip.lat, trip.lng);
+}
+
+function fetchNextTripWeather(lat, lng) {
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lng + '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode&timezone=auto&forecast_days=7')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      $('#nextTripWeather').innerHTML = data.daily.time.map(function(day, i) {
+        return '<div class="forecast-day"><div class="day-name">' + new Date(day).toLocaleDateString('zh-CN',{weekday:'short',month:'numeric',day:'numeric'}) + '</div><div class="day-icon">' + getWeatherEmoji(data.daily.weathercode[i]) + '</div><div class="day-temp">' + Math.round(data.daily.temperature_2m_max[i]) + '° / ' + Math.round(data.daily.temperature_2m_min[i]) + '°</div><div class="day-rain">💧' + data.daily.precipitation_probability_max[i] + '%</div></div>';
+      }).join('');
+      generateSmartTips(data);
+    })
+    .catch(function() { $('#nextTripWeather').innerHTML = '<p style="opacity:.7">天气数据加载中...</p>'; });
+}
+
+function getWeatherEmoji(code) {
+  if (code <= 1) return '☀️'; if (code <= 3) return '⛅'; if (code <= 48) return '☁️';
+  if (code <= 57) return '🌧'; if (code <= 67) return '🌨'; if (code <= 77) return '❄️';
+  if (code <= 82) return '🌧'; return '⛈';
+}
+
+function generateSmartTips(data) {
+  var maxT = Math.max.apply(null, data.daily.temperature_2m_max);
+  var minT = Math.min.apply(null, data.daily.temperature_2m_min);
+  var maxR = Math.max.apply(null, data.daily.precipitation_probability_max);
+  var tips = [];
+  if (minT < 5) tips.push('🧥 气温较低，请准备保暖衣物（羽绒服、围巾、手套）');
+  else if (minT < 12) tips.push('🧥 早晚温差较大，建议带一件外套或夹克');
+  if (maxT > 30) tips.push('☀️ 天气炎热，注意防晒（防晒霜、帽子、墨镜）并多喝水');
+  if (maxR > 60) tips.push('🌂 降水概率较高，请务必携带雨具');
+  else if (maxR > 30) tips.push('🌂 可能有降雨，建议随身带一把折叠伞');
+  if (maxT > 25 && maxR < 30) tips.push('👕 天气温暖宜人，适合户外活动');
+  if (tips.length === 0) tips.push('✅ 天气状况良好，祝旅途愉快！');
+  $('#smartTips').innerHTML = '<strong>💡 智能提示：</strong><br>' + tips.join('<br>');
+}
+
+$('#editNextTrip').addEventListener('click', function() {
+  var trip = appData.nextTrip;
+  $('#editNextDest').value = trip.destination || '';
+  $('#editNextDate').value = trip.startDate || '';
+  $('#editNextDuration').value = trip.duration || '';
+  $('#editNextLat').value = trip.lat || '';
+  $('#editNextLng').value = trip.lng || '';
+  $('#editNextExpectations').value = (trip.expectations || []).join('\n');
+  $('#nextTripModal').classList.add('open');
+});
+$('#cancelNextTrip').addEventListener('click', function() { $('#nextTripModal').classList.remove('open'); });
+$('#saveNextTrip').addEventListener('click', function() {
+  appData.nextTrip = {
+    destination: $('#editNextDest').value,
+    startDate: $('#editNextDate').value,
+    duration: parseInt($('#editNextDuration').value) || 0,
+    lat: parseFloat($('#editNextLat').value) || 0,
+    lng: parseFloat($('#editNextLng').value) || 0,
+    expectations: $('#editNextExpectations').value.split('\n').filter(Boolean),
+    itinerary: appData.nextTrip.itinerary || []
+  };
+  saveData(appData); renderNextTrip();
+  $('#nextTripModal').classList.remove('open');
+  showToast('行程已更新 🚀');
+});
+setInterval(updateCountdown, 1000);
+
+// ==================== ROUTE PLANNER ====================
+
+// --- City Coordinate Database (lat, lng) ---
+var CITY_COORDS = {
+  // 中国主要城市
+  '北京':[39.9042,116.4074],'上海':[31.2304,121.4737],'广州':[23.1291,113.2644],'深圳':[22.5431,114.0579],
+  '成都':[30.5728,104.0668],'重庆':[29.4316,106.9123],'杭州':[30.2741,120.1551],'南京':[32.0603,118.7969],
+  '武汉':[30.5928,114.3055],'西安':[34.3416,108.9398],'长沙':[28.2278,112.9388],'郑州':[34.7466,113.6253],
+  '天津':[39.1252,117.1909],'苏州':[31.2990,120.5853],'厦门':[24.4798,118.0894],'青岛':[36.0671,120.3826],
+  '大连':[38.9140,121.6147],'昆明':[25.0389,102.7183],'三亚':[18.2528,109.5120],'哈尔滨':[45.8038,126.5350],
+  '沈阳':[41.8057,123.4315],'济南':[36.6512,116.9972],'福州':[26.0745,119.2965],'贵阳':[26.6470,106.6302],
+  '南宁':[22.8170,108.3665],'合肥':[31.8206,117.2272],'南昌':[28.6820,115.8582],'太原':[37.8706,112.5489],
+  '乌鲁木齐':[43.8256,87.6168],'拉萨':[29.6500,91.1000],'兰州':[36.0611,103.8343],'西宁':[36.6171,101.7785],
+  '银川':[38.4872,106.2309],'呼和浩特':[40.8424,111.7490],'桂林':[25.2742,110.2900],'丽江':[26.8721,100.2299],
+  '张家界':[29.1170,110.4786],'黄山':[29.7147,118.3375],'敦煌':[40.1418,94.6620],'珠海':[22.2707,113.5767],
+  '宁波':[29.8683,121.5440],'温州':[27.9939,120.6994],'无锡':[31.4912,120.3119],'佛山':[23.0218,113.1214],
+  // 亚洲主要城市
+  '东京':[35.6762,139.6503],'大阪':[34.6937,135.5023],'京都':[35.0116,135.7681],'札幌':[43.0618,141.3545],
+  '首尔':[37.5665,126.9780],'釜山':[35.1796,129.0756],'曼谷':[13.7563,100.5018],'清迈':[18.7883,98.9853],
+  '新加坡':[1.3521,103.8198],'吉隆坡':[3.1390,101.6869],'胡志明市':[10.8231,106.6297],'河内':[21.0278,105.8342],
+  '马尼拉':[14.5995,120.9842],'雅加达':[-6.2088,106.8456],'巴厘岛':[-8.3405,115.0920],'迪拜':[25.2048,55.2708],
+  '阿布扎比':[24.4539,54.3773],'多哈':[25.2854,51.5310],'伊斯坦布尔':[41.0082,28.9784],'马尔代夫':[4.1755,73.5093],
+  '新德里':[28.6139,77.2090],'孟买':[19.0760,72.8777],
+  // 欧洲主要城市
+  '伦敦':[51.5074,-0.1278],'巴黎':[48.8566,2.3522],'罗马':[41.9028,12.4964],'巴塞罗那':[41.3874,2.1686],
+  '马德里':[40.4168,-3.7038],'柏林':[52.5200,13.4050],'慕尼黑':[48.1351,11.5820],'阿姆斯特丹':[52.3676,4.9041],
+  '布鲁塞尔':[50.8503,4.3517],'苏黎世':[47.3769,8.5417],'维也纳':[48.2082,16.3738],'布拉格':[50.0755,14.4378],
+  '布达佩斯':[47.4979,19.0402],'莫斯科':[55.7558,37.6173],'圣彼得堡':[59.9343,30.3351],
+  '雅典':[37.9838,23.7275],'圣托里尼':[36.3932,25.4615],'里斯本':[38.7223,-9.1393],'都柏林':[53.3498,-6.2603],
+  '哥本哈根':[55.6761,12.5683],'斯德哥尔摩':[59.3293,18.0686],'奥斯陆':[59.9139,10.7522],'赫尔辛基':[60.1699,24.9384],
+  '华沙':[52.2297,21.0122],'布加勒斯特':[44.4268,26.1025],'雷克雅未克':[64.1466,-21.9426],
+  // 美洲主要城市
+  '纽约':[40.7128,-74.0060],'洛杉矶':[34.0522,-118.2437],'旧金山':[37.7749,-122.4194],'拉斯维加斯':[36.1699,-115.1398],
+  '芝加哥':[41.8781,-87.6298],'华盛顿':[38.9072,-77.0369],'波士顿':[42.3601,-71.0589],'西雅图':[47.6062,-122.3321],
+  '迈阿密':[25.7617,-80.1918],'多伦多':[43.6532,-79.3832],'温哥华':[49.2827,-123.1207],'蒙特利尔':[45.5017,-73.5673],
+  '墨西哥城':[19.4326,-99.1332],'坎昆':[21.1619,-86.8515],'里约热内卢':[-22.9068,-43.1729],'布宜诺斯艾利斯':[-34.6037,-58.3816],
+  // 大洋洲
+  '悉尼':[-33.8688,151.2093],'墨尔本':[-37.8136,144.9631],'布里斯班':[-27.4698,153.0251],'黄金海岸':[-28.0167,153.4000],
+  '奥克兰':[-36.8485,174.7633],'皇后镇':[-45.0312,168.6626],
+  // 非洲
+  '开普敦':[-33.9249,18.4241],'约翰内斯堡':[-26.2041,28.0473],'开罗':[30.0444,31.2357],'内罗毕':[-1.2921,36.8219],
+  '卡萨布兰卡':[33.5731,-7.5898],'毛里求斯':[-20.3484,57.5522],'塞舌尔':[-4.6796,55.4920],'桑给巴尔':[-6.1659,39.2026],
+  // 其他热门目的地
+  '冰岛·雷克雅未克':[64.1466,-21.9426],'普吉岛':[7.8804,98.3923],'济州岛':[33.4996,126.5312],'长滩岛':[11.9691,121.9272],
+  '苏梅岛':[9.5120,100.0136],'芽庄':[12.2388,109.1967],'暹粒':[13.3671,103.8448],'加德满都':[27.7172,85.3240],
+  '台北':[25.0330,121.5654],'香港':[22.3193,114.1694],'澳门':[22.1987,113.5439],
+  '成都·大邑':[30.5879,103.5227],'西安·临潼':[34.3747,109.2243]
+};
+
+// --- Transport Mode Configurations ---
+var TRANSPORT_MODES = [
+  { key:'flight',    icon:'✈️', name:'飞机',       speed:800, costKm:1.20, maxDist:20000, minDist:300, co2:0.15, cat:'flight' },
+  { key:'highspeed', icon:'🚄', name:'高铁',       speed:300, costKm:0.45, maxDist:2500,  minDist:50,  co2:0.04, cat:'train' },
+  { key:'train',     icon:'🚃', name:'动车',       speed:200, costKm:0.30, maxDist:1500,  minDist:30,  co2:0.06, cat:'train' },
+  { key:'slowtrain', icon:'🚂', name:'普速火车',   speed:90,  costKm:0.15, maxDist:9999,  minDist:20,  co2:0.08, cat:'train' },
+  { key:'car',       icon:'🚗', name:'自驾',       speed:100, costKm:0.55, maxDist:800,   minDist:5,   co2:0.12, cat:'car' },
+  { key:'bus',       icon:'🚌', name:'长途大巴',   speed:80,  costKm:0.20, maxDist:1000,  minDist:10,  co2:0.07, cat:'bus' },
+  { key:'taxi',      icon:'🚕', name:'出租车/网约车', speed:60, costKm:1.50, maxDist:100, minDist:1,  co2:0.14, cat:'car' }
+];
+
+// --- Get city coordinates ---
+function getCityCoords(cityName) {
+  // Direct match
+  if (CITY_COORDS[cityName]) return CITY_COORDS[cityName];
+  // Fuzzy match
+  var names = Object.keys(CITY_COORDS);
+  for (var i = 0; i < names.length; i++) {
+    if (names[i].indexOf(cityName) !== -1 || cityName.indexOf(names[i]) !== -1) {
+      return CITY_COORDS[names[i]];
+    }
+  }
+  return null;
+}
+
+// --- Generate all route schemes ---
+function planMultiModalRoute(stops) {
+  // Resolve coordinates
+  var stopCoords = [];
+  var unresolved = [];
+  for (var i = 0; i < stops.length; i++) {
+    var coords = getCityCoords(stops[i]);
+    if (coords) {
+      stopCoords.push({ name: stops[i], lat: coords[0], lng: coords[1], resolved: true });
+    } else {
+      stopCoords.push({ name: stops[i], lat: null, lng: null, resolved: false });
+      unresolved.push(stops[i]);
+    }
+  }
+
+  // Build segments
+  var segments = [];
+  for (var i = 0; i < stopCoords.length - 1; i++) {
+    var from = stopCoords[i];
+    var to = stopCoords[i+1];
+    var dist = 0;
+    if (from.resolved && to.resolved) {
+      dist = Math.round(haversineDist(from.lng, from.lat, to.lng, to.lat));
+    } else {
+      // Estimate based on region
+      dist = estimateDistance(from.name, to.name);
+    }
+    segments.push({ from: from, to: to, dist: dist, resolved: from.resolved && to.resolved });
+  }
+
+  var schemes = [];
+
+  // Scheme 1: ✈️ 飞机优先 — flights for long (>800km), train for medium
+  schemes.push(buildScheme('flight_priority', '✈️ 飞机优先', 'flight', segments,
+    function(dist) {
+      if (dist > 800) return findMode('flight');
+      if (dist > 200) return findMode('highspeed');
+      if (dist > 30) return findMode('train');
+      return findMode('taxi');
+    },
+    '长途飞行，短途高铁/动车接驳，效率最大化'));
+
+  // Scheme 2: 🚄 高铁优先 — highspeed rail for everything under 2500km
+  schemes.push(buildScheme('train_priority', '🚄 高铁优先', 'train', segments,
+    function(dist) {
+      if (dist <= 2500) return findMode('highspeed');
+      return findMode('flight');
+    },
+    '能高铁不飞机，准点率高、舒适便捷'));
+
+  // Scheme 3: 🚗 自驾自由行 — drive for segments under 800km
+  schemes.push(buildScheme('car_priority', '🚗 自驾自由', 'car', segments,
+    function(dist) {
+      if (dist <= 800) return findMode('car');
+      if (dist <= 1500) return findMode('highspeed');
+      return findMode('flight');
+    },
+    '自由掌控行程，沿途风景不错过'));
+
+  // Scheme 4: 🚀 综合最优 — intelligent mix
+  schemes.push(buildScheme('optimal', '🚀 综合最优', 'mix', segments,
+    function(dist) {
+      if (dist < 80) return findMode('car');
+      if (dist < 200) return findMode('train');
+      if (dist < 400) return findMode('highspeed');
+      if (dist < 1200) return randPick([findMode('highspeed'), findMode('flight')]);
+      return findMode('flight');
+    },
+    'AI 智能匹配最优交通工具组合'));
+
+  // Scheme 5: 💰 经济实惠 — budget travel
+  schemes.push(buildScheme('economy', '💰 经济实惠', 'economy', segments,
+    function(dist) {
+      if (dist <= 1000) return findMode('bus');
+      if (dist <= 2500) return findMode('slowtrain');
+      return findMode('flight'); // Long distance: flight often cheaper than train
+    },
+    '背包客首选，花最少的钱走最远的路'));
+
+  return { segments: segments, schemes: schemes, unresolved: unresolved };
+}
+
+function findMode(key) {
+  for (var i = 0; i < TRANSPORT_MODES.length; i++) {
+    if (TRANSPORT_MODES[i].key === key) return TRANSPORT_MODES[i];
+  }
+  return TRANSPORT_MODES[2]; // fallback: train
+}
+
+function randPick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function estimateDistance(city1, city2) {
+  // Rough estimation: random 200-1500km for unknown cities
+  var hash = 0;
+  var str = city1 + '|' + city2;
+  for (var i = 0; i < str.length; i++) hash = ((hash << 5) - hash) + str.charCodeAt(i);
+  return 200 + Math.abs(hash) % 1300;
+}
+
+function buildScheme(key, title, category, segments, modePicker, description) {
+  var totalDist = 0, totalCost = 0, totalTimeMin = 0, totalCO2 = 0;
+  var segResults = [];
+
+  for (var i = 0; i < segments.length; i++) {
+    var seg = segments[i];
+    var mode = modePicker(seg.dist);
+    // Ensure mode is valid for this distance
+    if (seg.dist > mode.maxDist || seg.dist < mode.minDist) {
+      // Fallback to appropriate mode
+      if (seg.dist > 2500) mode = findMode('flight');
+      else if (seg.dist > 1500) mode = findMode('highspeed');
+      else if (seg.dist > 800) mode = findMode('train');
+      else if (seg.dist > 100) mode = findMode('car');
+      else mode = findMode('taxi');
+    }
+
+    var durMin = (seg.dist / mode.speed) * 60;
+    // Add overhead: flights +2h for check-in/security, trains +0.5h for station
+    if (mode.key === 'flight') durMin += 120;
+    else if (mode.key === 'highspeed' || mode.key === 'train') durMin += 30;
+    else if (mode.key === 'slowtrain') durMin += 20;
+    else if (mode.key === 'bus') durMin += 20;
+
+    var cost = Math.round(seg.dist * mode.costKm);
+    var co2 = Math.round(seg.dist * mode.co2);
+
+    // Minimum costs
+    if (mode.key === 'flight' && cost < 300) cost = 300;
+    if (mode.key === 'taxi' && cost < 10) cost = 10;
+    if (mode.key === 'car' && cost < 20) cost = 20;
+
+    totalDist += seg.dist;
+    totalCost += cost;
+    totalTimeMin += durMin;
+    totalCO2 += co2;
+
+    segResults.push({
+      from: seg.from.name,
+      to: seg.to.name,
+      dist: seg.dist,
+      resolved: seg.resolved,
+      mode: mode,
+      durMin: Math.round(durMin),
+      cost: cost,
+      co2: co2
+    });
+  }
+
+  var totalH = Math.floor(totalTimeMin / 60);
+  var totalM = Math.round(totalTimeMin % 60);
+
+  // Determine best tags
+  var tags = [];
+  if (key === 'flight_priority') tags.push({ text: '最快', cls: 'fast' });
+  if (key === 'economy') tags.push({ text: '最省', cls: 'cheap' });
+  if (key === 'optimal') tags.push({ text: '推荐', cls: 'best' });
+
+  return {
+    key: key,
+    title: title,
+    category: category,
+    description: description,
+    totalDist: totalDist,
+    totalCost: totalCost,
+    totalTimeMin: totalTimeMin,
+    totalTimeStr: totalH + 'h' + (totalM > 0 ? totalM + 'm' : ''),
+    totalCO2: totalCO2,
+    segments: segResults,
+    tags: tags
+  };
+}
+
+// ==================== ROUTE PLANNER UI ====================
+var _lastSchemes = null;
+var _selectedSchemeIdx = -1;
+
+$('#addStop').addEventListener('click', function() {
+  var div = document.createElement('div'); div.className = 'stop-item';
+  div.innerHTML = '<input placeholder="途经点（如：西安）"><button class="remove-stop">✕</button>';
+  div.querySelector('.remove-stop').addEventListener('click', function() { div.remove(); });
+  $('#stopList').appendChild(div);
+});
+$$('#stopList .remove-stop').forEach(function(btn) {
+  btn.addEventListener('click', function() { if ($$('#stopList .stop-item').length > 2) this.closest('.stop-item').remove(); });
+});
+
+$('#planRoute').addEventListener('click', function() {
+  var stops = [].map.call($$('#stopList input'), function(i) { return i.value.trim(); }).filter(Boolean);
+  if (stops.length < 2) { showToast('请至少输入起点和终点'); return; }
+
+  var result = planMultiModalRoute(stops);
+  _lastSchemes = result;
+  _selectedSchemeIdx = -1;
+
+  // Unresolved warning
+  if (result.unresolved.length > 0) {
+    showToast('⚠️ 未识别 "' + result.unresolved.join(', ') + '" 的坐标，使用估算距离');
+  }
+
+  // Render route summary bar
+  var summaryHtml = '<div style="background:var(--bg-tertiary);border-radius:var(--radius-sm);padding:.75rem 1rem;margin-bottom:1rem;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">';
+  summaryHtml += '<span style="font-weight:600;font-size:.95rem">🗺 ' + stops.join(' → ') + '</span>';
+  summaryHtml += '<span style="font-size:.82rem;color:var(--text-secondary)">共 ' + stops.length + ' 站 · ' + result.segments.reduce(function(s,seg){return s+seg.dist;}, 0) + 'km</span>';
+  summaryHtml += '</div>';
+
+  // Render scheme cards
+  var cardsHtml = '';
+  for (var i = 0; i < result.schemes.length; i++) {
+    var s = result.schemes[i];
+    var catClass = s.category;
+    cardsHtml += '<div class="scheme-card" data-scheme-idx="' + i + '">';
+    cardsHtml += '<div class="scheme-card-header">';
+    cardsHtml += '<div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">';
+    cardsHtml += '<span class="scheme-badge ' + catClass + '">' + s.title + '</span>';
+    for (var t = 0; t < s.tags.length; t++) {
+      cardsHtml += '<span class="scheme-tag ' + s.tags[t].cls + '">' + s.tags[t].text + '</span>';
+    }
+    cardsHtml += '<span style="font-size:.78rem;color:var(--text-tertiary)">' + s.description + '</span>';
+    cardsHtml += '</div>';
+    cardsHtml += '<div class="scheme-stats">';
+    cardsHtml += '<span>⏱ <strong>' + s.totalTimeStr + '</strong></span>';
+    cardsHtml += '<span>💰 <strong>¥' + s.totalCost.toLocaleString() + '</strong></span>';
+    cardsHtml += '<span>📏 <strong>' + s.totalDist + 'km</strong></span>';
+    cardsHtml += '<span>🌿 <strong>' + s.totalCO2 + 'kg CO₂</strong></span>';
+    cardsHtml += '</div></div>';
+    // Segment details (hidden by default, first scheme expanded)
+    cardsHtml += '<div class="scheme-card-body">';
+    for (var j = 0; j < s.segments.length; j++) {
+      var seg = s.segments[j];
+      var dh = Math.floor(seg.durMin / 60);
+      var dm = Math.round(seg.durMin % 60);
+      var durStr = dh > 0 ? dh + 'h' + (dm > 0 ? dm + 'm' : '') : dm + 'min';
+      cardsHtml += '<div class="segment">';
+      cardsHtml += '<div class="transport-icon">' + seg.mode.icon + '</div>';
+      cardsHtml += '<div class="segment-info">';
+      cardsHtml += '<div class="segment-route">' + seg.from + ' → ' + seg.to;
+      if (!seg.resolved) cardsHtml += ' <span style="color:var(--text-tertiary);font-size:.7rem">(估算)</span>';
+      cardsHtml += '</div>';
+      cardsHtml += '<div class="segment-meta">' + seg.mode.name + ' · ' + seg.dist + 'km · ' + durStr + ' · ¥' + seg.cost.toLocaleString() + '</div>';
+      cardsHtml += '</div></div>';
+    }
+    cardsHtml += '</div>';
+    cardsHtml += '<div class="scheme-expand-hint">👆 点击展开查看详情</div>';
+    cardsHtml += '</div>';
+  }
+
+  $('#routeResults').innerHTML = summaryHtml + '<div class="schemes-grid">' + cardsHtml + '</div>';
+
+  // Expand preferred scheme by default based on dropdown
+  var preferred = $('#transportMode').value;
+  var defaultExpandIdx = 3; // 'optimal' is index 3
+  if (preferred === 'flight') defaultExpandIdx = 0;
+  else if (preferred === 'train') defaultExpandIdx = 1;
+  else if (preferred === 'car') defaultExpandIdx = 2;
+  else if (preferred === 'optimal') defaultExpandIdx = 3;
+  else if (preferred === 'economy') defaultExpandIdx = 4;
+  // If 'all', expand the recommended (optimal) scheme
+  var cards = $$('#routeResults .scheme-card');
+  if (cards[defaultExpandIdx]) {
+    cards[defaultExpandIdx].classList.add('expanded');
+    cards[defaultExpandIdx].classList.add('selected');
+    _selectedSchemeIdx = defaultExpandIdx;
+  }
+});
+
+window._selectScheme = function(idx) {
+  _selectedSchemeIdx = idx;
+  var cards = $$('#routeResults .scheme-card');
+  cards.forEach(function(card, i) {
+    card.classList.toggle('selected', i === idx);
+    // Expand selected, collapse others
+    if (i === idx) {
+      card.classList.add('expanded');
+    }
+  });
+};
+
+// Scheme card click: select + toggle expand
+$('#routeResults').addEventListener('click', function(e) {
+  var card = e.target.closest('.scheme-card');
+  if (!card) return;
+  var idx = parseInt(card.dataset.schemeIdx);
+  if (isNaN(idx)) return;
+
+  // Select this scheme
+  var allCards = $$('#routeResults .scheme-card');
+  allCards.forEach(function(c, i) {
+    c.classList.toggle('selected', i === idx);
+  });
+  _selectedSchemeIdx = idx;
+
+  // Toggle expand
+  if (card.classList.contains('expanded')) {
+    card.classList.remove('expanded');
+  } else {
+    card.classList.add('expanded');
+  }
+});
+
+$('#saveRoute').addEventListener('click', function() {
+  var stops = [].map.call($$('#stopList input'), function(i) { return i.value.trim(); }).filter(Boolean);
+  if (stops.length < 2) { showToast('没有可保存的路线'); return; }
+  var schemeInfo = null;
+  if (_lastSchemes && _selectedSchemeIdx >= 0 && _lastSchemes.schemes[_selectedSchemeIdx]) {
+    var s = _lastSchemes.schemes[_selectedSchemeIdx];
+    schemeInfo = {
+      title: s.title,
+      category: s.category,
+      totalDist: s.totalDist,
+      totalCost: s.totalCost,
+      totalTimeStr: s.totalTimeStr,
+      segments: s.segments.map(function(seg) {
+        return { from: seg.from, to: seg.to, dist: seg.dist, mode: seg.mode.name, icon: seg.mode.icon, durMin: seg.durMin, cost: seg.cost };
+      })
+    };
+  }
+  appData.routes.push({
+    id: genId(),
+    name: stops.join(' → '),
+    stops: stops,
+    scheme: schemeInfo,
+    createdAt: new Date().toISOString().slice(0,10)
+  });
+  saveData(appData); renderSavedRoutes();
+  showToast('路线已保存 💾');
+});
+
+function renderSavedRoutes() {
+  if (appData.routes.length === 0) { $('#savedRoutes').innerHTML = '<p style="color:var(--text-tertiary)">暂无保存的路线</p>'; return; }
+  $('#savedRoutes').innerHTML = appData.routes.map(function(r) {
+    var schemeLabel = r.scheme ? ' <span style="font-size:.73rem;color:var(--text-tertiary)">[' + r.scheme.title + ' · ¥' + r.scheme.totalCost.toLocaleString() + ']</span>' : '';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:.55rem 0;border-bottom:1px solid var(--border);gap:.5rem">' +
+      '<div style="min-width:0"><span style="font-weight:500">🗺 ' + r.name + '</span>' + schemeLabel + '</div>' +
+      '<div style="display:flex;gap:.3rem;flex-shrink:0">' +
+      '<button class="btn btn-sm btn-outline" data-rid="' + r.id + '">📋 加载</button>' +
+      '<button class="btn btn-sm" style="background:none;border:none;color:var(--text-tertiary);cursor:pointer;font-size:1rem" data-delrid="' + r.id + '" title="删除">🗑</button>' +
+      '</div></div>';
+  }).join('');
+  // Load route
+  $$('#savedRoutes button[data-rid]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var route = appData.routes.find(function(r) { return r.id === btn.dataset.rid; });
+      if (!route) return;
+      $('#stopList').innerHTML = route.stops.map(function(s) { return '<div class="stop-item"><input value="' + s + '"><button class="remove-stop">✕</button></div>'; }).join('');
+      $$('#stopList .remove-stop').forEach(function(b) { b.addEventListener('click', function() { if ($$('#stopList .stop-item').length > 2) this.closest('.stop-item').remove(); }); });
+      $('#routeResults').innerHTML = '<p style="color:var(--text-secondary)">📋 已加载路线，点击「规划路线」生成多方案对比</p>';
+    });
+  });
+  // Delete route
+  $$('#savedRoutes button[data-delrid]').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var rid = btn.dataset.delrid;
+      appData.routes = appData.routes.filter(function(r) { return r.id !== rid; });
+      saveData(appData); renderSavedRoutes();
+      showToast('路线已删除');
+    });
+  });
+}
+
+// ==================== WEATHER PANEL ====================
+$('#fetchWeather').addEventListener('click', fetchWeatherPanel);
+function fetchWeatherPanel() {
+  var city = $('#weatherCity').value.trim();
+  if (!city) { showToast('请输入城市名称'); return; }
+  fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city) + '&count=1&language=zh')
+    .then(function(r) { return r.json(); })
+    .then(function(geo) {
+      if (!geo.results || !geo.results.length) { showToast('未找到该城市'); return; }
+      var loc = geo.results[0];
+      return fetch('https://api.open-meteo.com/v1/forecast?latitude=' + loc.latitude + '&longitude=' + loc.longitude + '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode,windspeed_10m_max,relative_humidity_2m_mean&timezone=auto&forecast_days=15')
+        .then(function(r) { return r.json(); })
+        .then(function(w) {
+          $('#weatherPanelGrid').innerHTML = w.daily.time.map(function(day, i) {
+            return '<div class="weather-day-card"><div class="wd-date">' + new Date(day).toLocaleDateString('zh-CN',{month:'short',day:'numeric',weekday:'short'}) + '</div><div class="wd-icon">' + getWeatherEmoji(w.daily.weathercode[i]) + '</div><div class="wd-temp">' + Math.round(w.daily.temperature_2m_max[i]) + '° / ' + Math.round(w.daily.temperature_2m_min[i]) + '°</div><div class="wd-detail">💧' + w.daily.precipitation_probability_max[i] + '% · 💨' + Math.round(w.daily.windspeed_10m_max[i]) + 'km/h</div><div class="wd-detail">💦 湿度' + w.daily.relative_humidity_2m_mean[i] + '%</div></div>';
+          }).join('');
+          var maxWind = Math.max.apply(null, w.daily.windspeed_10m_max);
+          $('#travelAdvisory').innerHTML = '<h4 style="margin-bottom:.75rem">📋 ' + loc.name + (loc.country ? ', ' + loc.country : '') + ' 旅行注意事项</h4>' +
+            '<div class="advisory-item"><span class="ad-icon">🌡</span><span>温度 ' + Math.round(Math.min.apply(null, w.daily.temperature_2m_min)) + '°C ~ ' + Math.round(Math.max.apply(null, w.daily.temperature_2m_max)) + '°C</span></div>' +
+            '<div class="advisory-item"><span class="ad-icon">💨</span><span>' + (maxWind > 30 ? '最大风速 ' + Math.round(maxWind) + 'km/h，注意防风' : '风力适中，适合出行') + '</span></div>' +
+            '<div class="advisory-item"><span class="ad-icon">🛂</span><span>' + (loc.country === 'China' ? '国内出行，请携带身份证' : '提前确认签证要求和护照有效期') + '</span></div>' +
+            '<div class="advisory-item"><span class="ad-icon">💊</span><span>建议携带常用药品：感冒药、肠胃药、创可贴</span></div>' +
+            '<div class="advisory-item"><span class="ad-icon">📱</span><span>提前下载离线地图，保存紧急联系方式</span></div>' +
+            '<div class="advisory-item"><span class="ad-icon">🔌</span><span>确认目的地电源插座标准，准备转换插头</span></div>';
+        });
+    }).catch(function() { showToast('天气数据获取失败，请检查网络'); });
+}
+
+// ==================== NOTES HUB ====================
+var editingNoteId = null;
+
+function renderNotes() {
+  var allNotes = [];
+  appData.travels.forEach(function(t) { t.notes.forEach(function(n) { allNotes.push({ id: n.id, type: n.type, title: n.title, content: n.content, tags: n.tags || [], isPublic: n.isPublic, shareLink: n.shareLink, createdAt: n.createdAt, city: t.city, travelId: t.id }); }); });
+  allNotes.sort(function(a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
+  var typeLabels = { food:'🍜 美食', scenic:'🏞 景点', shopping:'🛍 购物', transport:'🚌 交通' };
+  $('#notesGrid').innerHTML = allNotes.length === 0
+    ? '<p style="color:var(--text-tertiary);text-align:center;grid-column:1/-1;padding:3rem">还没有攻略，点击"写攻略"开始创作你的旅行指南 📝</p>'
+    : allNotes.map(function(n) {
+        var tagsHtml = n.tags.length ? '<div style="margin-top:.5rem;display:flex;gap:.3rem;flex-wrap:wrap">' + n.tags.map(function(t) { return '<span style="font-size:.7rem;padding:.1rem .5rem;border-radius:8px;background:var(--bg-tertiary);color:var(--text-secondary)">#' + t + '</span>'; }).join('') + '</div>' : '';
+        return '<div class="note-card" data-nid="' + n.id + '" data-tid="' + n.travelId + '"><span class="note-type ' + n.type + '">' + (typeLabels[n.type] || n.type) + '</span><h4>' + n.title + '</h4><p style="color:var(--text-secondary);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + n.content.replace(/<[^>]*>/g,'').slice(0,80) + '</p><div class="note-meta">📍 ' + n.city + ' · ' + n.createdAt + ' · ' + (n.isPublic ? '🌐 公开' : '🔒 私密') + '</div>' + tagsHtml + '</div>';
+      }).join('');
+  // Attach click handlers
+  $$('#notesGrid .note-card').forEach(function(card) {
+    card.addEventListener('click', function() { window._editNote(card.dataset.nid, card.dataset.tid); });
+  });
+}
+
+$('#newNoteBtn').addEventListener('click', function() {
+  editingNoteId = null; window._editingTravelId = null;
+  $('#noteModalTitle').textContent = '写攻略';
+  $('#noteTitle').value = ''; $('#noteContent').value = ''; $('#noteTags').value = '';
+  $('#noteType').value = 'food'; $('#notePublic').checked = true;
+  $('#noteModal').classList.add('open');
+});
+
+window._editNote = function(noteId, travelId) {
+  var travel = appData.travels.find(function(t) { return t.id === travelId; });
+  if (!travel) return;
+  var note = travel.notes.find(function(n) { return n.id === noteId; });
+  if (!note) return;
+  editingNoteId = noteId; window._editingTravelId = travelId;
+  $('#noteModalTitle').textContent = '编辑攻略';
+  $('#noteTitle').value = note.title;
+  $('#noteContent').value = note.content;
+  $('#noteTags').value = (note.tags || []).join(', ');
+  $('#noteType').value = note.type;
+  $('#notePublic').checked = note.isPublic;
+  $('#noteModal').classList.add('open');
+};
+
+$('#cancelNote').addEventListener('click', function() { $('#noteModal').classList.remove('open'); });
+$('#noteModal').addEventListener('click', function(e) { if (e.target === $('#noteModal')) $('#noteModal').classList.remove('open'); });
+
+$('#saveNote').addEventListener('click', function() {
+  var title = $('#noteTitle').value.trim();
+  var content = $('#noteContent').value.trim();
+  if (!title || !content) { showToast('请填写标题和内容'); return; }
+  var noteData = {
+    id: editingNoteId || genId(), type: $('#noteType').value, title: title, content: content,
+    tags: $('#noteTags').value.split(',').map(function(t) { return t.trim(); }).filter(Boolean),
+    isPublic: $('#notePublic').checked, shareLink: '', createdAt: new Date().toISOString().slice(0,10)
+  };
+  var travel = window._editingTravelId ? appData.travels.find(function(t) { return t.id === window._editingTravelId; }) : appData.travels[0];
+  if (!travel) { showToast('请先添加旅行记录'); return; }
+  if (editingNoteId) {
+    var idx = travel.notes.findIndex(function(n) { return n.id === editingNoteId; });
+    if (idx >= 0) travel.notes[idx] = noteData;
+  } else { travel.notes.push(noteData); }
+  if (noteData.isPublic) noteData.shareLink = location.origin + location.pathname + '?note=' + noteData.id;
+  saveData(appData); renderNotes();
+  $('#noteModal').classList.remove('open');
+  editingNoteId = null; window._editingTravelId = null;
+  showToast('攻略已保存 📝');
+});
+
+$$('.editor-toolbar button').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    var cmd = btn.dataset.cmd, ta = $('#noteContent');
+    var s = ta.selectionStart, e = ta.selectionEnd;
+    var txt = ta.value.slice(s, e) || {bold:'粗体',italic:'斜体',underline:'下划线',h3:'小标题',ul:'列表项',link:'链接'}[cmd] || '';
+    var reps = { bold: '**' + txt + '**', italic: '*' + txt + '*', underline: '<u>' + txt + '</u>', h3: '\n### ' + txt + '\n', ul: '\n- ' + txt + '\n', link: '[' + txt + '](https://)' };
+    ta.value = ta.value.slice(0, s) + (reps[cmd] || '') + ta.value.slice(e);
+    ta.focus();
+  });
+});
+
+$('#exportAllNotes').addEventListener('click', function() {
+  var allN = [];
+  appData.travels.forEach(function(t) { t.notes.forEach(function(n) { allN.push({ title: n.title, type: n.type, city: t.city, createdAt: n.createdAt, content: n.content }); }); });
+  var md = '# 旅行攻略合集\n\n';
+  allN.forEach(function(n) { md += '## ' + n.title + '\n*类型: ' + n.type + ' | 地点: ' + n.city + ' | 日期: ' + n.createdAt + '*\n\n' + n.content + '\n\n---\n\n'; });
+  var blob = new Blob([md], { type: 'text/markdown' });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'travel-notes.md'; a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('攻略已导出 📥');
+});
+
+// ==================== INITIALIZATION ====================
+function init() {
+  initTheme();
+  initStarfield();
+  initMap();
+
+  renderPhotoGallery();
+  renderGalleryFilters();
+  renderMoodJournal();
+  updateMoodLocations();
+  renderNextTrip();
+  renderSavedRoutes();
+  renderNotes();
+
+  // Shared note from URL
+  var noteId = new URLSearchParams(location.search).get('note');
+  if (noteId) {
+    appData.travels.forEach(function(t) {
+      var note = t.notes.find(function(n) { return n.id === noteId && n.isPublic; });
+      if (note) setTimeout(function() { window._editNote(note.id, t.id); }, 800);
+    });
+  }
+}
+
+// Generate subtle starfield for space-like background
+function initStarfield() {
+  var container = document.getElementById('globeStarfield');
+  if (!container) return;
+  var frag = document.createDocumentFragment();
+  for (var i = 0; i < 80; i++) {
+    var star = document.createElement('div');
+    star.className = 'globe-star';
+    star.style.left = Math.random() * 100 + '%';
+    star.style.top = Math.random() * 100 + '%';
+    star.style.animationDelay = Math.random() * 4 + 's';
+    star.style.animationDuration = (2 + Math.random() * 4) + 's';
+    star.style.width = (1 + Math.random() * 2) + 'px';
+    star.style.height = star.style.width;
+    star.style.opacity = 0.2 + Math.random() * 0.5;
+    frag.appendChild(star);
+  }
+  container.appendChild(frag);
+}
+
+// Start when AMap is ready
+if (typeof AMap !== 'undefined') {
+  init();
+} else {
+  window.onLoad = function() {
+    // AMap calls onLoad when ready (if callback parameter is set)
+    // But our script tag doesn't use callback, so we just run init
+    // AMap should be available since the script is synchronous
+  };
+  // The AMap script is sync, so AMap should be available here
+  init();
+}
+
+})();
+</script>
+</body>
+</html>

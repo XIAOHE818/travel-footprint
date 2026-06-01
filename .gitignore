@@ -1,0 +1,11 @@
+# IDE & Editor
+.vscode/
+.claude/
+*.jsonl
+
+# Temp files
+_tmp_*
+
+# OS
+.DS_Store
+Thumbs.db
